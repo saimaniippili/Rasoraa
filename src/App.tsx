@@ -45,6 +45,14 @@ export const App: React.FC = () => {
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
+      <div
+        role="status"
+        aria-label="Site status: Under Construction"
+        className="pointer-events-none fixed bottom-5 right-5 z-[200] inline-flex items-center gap-2 rounded-full border border-[#C5A880]/40 bg-[#070B08]/90 px-3 py-1.5 text-[10px] font-sans font-medium uppercase tracking-[0.12em] text-[#E8E4DA] sm:text-xs"
+      >
+        <span className="h-1.5 w-1.5 rounded-full bg-[#C5A880]" aria-hidden="true" />
+        Under Construction
+      </div>
     </BrowserRouter>
   );
 };
