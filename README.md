@@ -1,138 +1,152 @@
-# L'ÉMERAUDE | Premium Modern Restaurant & Gastronomy Portal
+﻿# RASORAA
 
-A modern, high-end fine dining restaurant website and reservation platform built with **React 18**, **TypeScript**, **Tailwind CSS**, **Framer Motion**, **React Router**, and **React Hook Form + Zod**.
+## Project overview
 
-Designed with a bespoke **Green & Blue** architectural color palette representing forest terroir and coastal freshness.
+RASORAA is a responsive website concept for a pure vegetarian multicuisine restaurant. It presents the restaurant's food, culinary story, dining experiences, locations, and event spaces, and gives visitors interactive interfaces for exploring the menu and making reservation or event requests.
 
----
+The project is a **client-side web application**. It currently focuses on the website experience and front-end interactions. It does not include a server, connected database, or live booking, messaging, newsletter, or authentication service. Success screens and booking references are generated in the browser for demonstration purposes and do not represent saved records or delivered messages.
 
-## 🌿 Visual Identity & Design System
+## Languages
 
-The visual identity embodies contemporary culinary elegance — generous whitespace, refined typography, soft drop-shadows, and curated high-resolution culinary photography.
+- **TypeScript** — application components, route pages, data models, and most application logic.
+- **JavaScript** — project configuration files, including Vite, Tailwind CSS, and PostCSS configuration.
+- **HTML** — the Vite entry document in `index.html`.
+- **CSS** — global styling, Tailwind layers, responsive rules, and custom visual effects in `src/index.css` and component stylesheets.
 
-### Color Palette
-- **Deep Forest Green** (`#123F35`): Primary brand color, hero backdrops, editorial accents.
-- **Emerald Green** (`#167C72`): Interactive accents, badges, highlights, primary buttons.
-- **Ocean Blue** (`#1769AA`): Secondary accent, coastal markers, interactive states.
-- **Light Blue** (`#EAF3F5`): Soft badges, secondary cards, informational toasts.
-- **Background Canvas** (`#F7F9F8`): Editorial neutral background.
-- **Primary Text** (`#172B28`): Deep botanical ink.
-- **Muted Text** (`#71817D`): Soft subtitle and metadata ink.
-- **Warm Gold Accent** (`#C5A059`): Subtle rating stars and culinary accolade marks.
+## Frameworks, libraries, and tools
 
-### Typography
-- **Headings**: *Playfair Display* (Editorial luxury serif).
-- **Body Text**: *Inter / Manrope* (Clean, highly legible geometric sans).
+- **React 18** — component-based user interface.
+- **Vite 5** — local development server and production bundler.
+- **React Router 6** — client-side page routing.
+- **TypeScript 5** — static typing for application code.
+- **Tailwind CSS 3** — utility-based styling and design tokens.
+- **Framer Motion 11** — page, menu, modal, and content animations.
+- **Three.js** — rendering for the interactive 3D menu book.
+- **React Hook Form** — form state and submission handling.
+- **Zod** and `@hookform/resolvers` — schema-based validation on selected forms.
+- **Lucide React** — interface icons.
+- **PostCSS** and **Autoprefixer** — CSS processing and browser prefixing.
+- **pnpm** — package manager used by the repository lockfile and workspace file.
 
----
+## Database and backend
 
-## 🏛️ Centralized Configuration Architecture
+**Database: none connected.** There are no database client dependencies, API routes, or server-side persistence flows in the root Vite application. Form data and reservation details remain in component state. To make bookings, enquiries, newsletter subscriptions, or accounts persistent, the project would need a backend/API and a database or an integration with an appropriate service.
 
-All business-specific content, brand names, branches, menu items, culinary stories, and contact details are consolidated inside:
-```
-src/config/restaurant.config.ts
-```
+## Features and functionality
 
-### Easily Replaceable Client Data:
-1. **Brand Identity**:
-   - `RESTAURANT_CONFIG.brand.name`
-   - `RESTAURANT_CONFIG.brand.tagline`
-   - `RESTAURANT_CONFIG.brand.shortPhilosophy`
-2. **Branch Locations**:
-   - Downtown Flagship, Ocean Pavilion, Forest Conservatory.
-   - Address, coordinates, hours, features, phone, email, Google Maps embed URLs.
-3. **Menu & Dietary**:
-   - Starters, Mains, Desserts, Beverages, Tasting Degustations.
-   - Dietary tags: Vegetarian, Vegan, Gluten-Free, Chef's Signature.
-   - Sommelier wine pairings and prices.
-4. **Experiences & Private Events**:
-   - Private Dining Salons, Receptions, Full Buyouts with guest capacities and amenities.
-5. **Guest Reviews & FAQs**:
-   - Sample feedback clearly labeled, dress code policies, reservation guidelines.
+### Homepage
 
----
+- Bespoke restaurant landing experience with responsive navigation and editorial sections.
+- Animated food presentation and visual gallery with category-style food stories.
+- Interactive menu book and culinary time-capsule presentation.
+- Sections describing signature dishes, restaurant philosophy, experiences, private events, and contact/location information.
+- Quick booking/request interface with local confirmation state.
 
-## 📅 5-Step Reservations Journey
+### Menu
 
-The reservation engine redesigns the table booking journey into five clean, interactive steps:
+- Browse dishes by category.
+- Search dishes by name or description.
+- Filter by dietary attributes such as vegetarian, gluten-free, and chef's signature.
+- View dish descriptions, prices, images, and pairings.
+- Interactive 3D menu-book components are also present in the project and used in the bespoke homepage experience.
 
-1. **Step 1: Restaurant Location**: Select from distinctive branch cards with photos, neighborhood tags, and operating hours.
-2. **Step 2: Date Selection**: Custom interactive calendar with month navigation, past date prevention, and availability indicators.
-3. **Step 3: Service Session & Guests**: Lunch vs. Dinner service toggle, guest party selector (1 to 8+ guests), and dynamic time slot buttons.
-4. **Step 4: Patron Information**: Form with title, first name, last name, email, phone, seating preference, dining occasion, special dietary allergies, and persistence preferences validated via Zod.
-5. **Step 5: Review & Confirmation**: Complete reservation summary before submission, followed by an attractive booking receipt screen with a generated reference code (`LEM-XXXXXX`), summary card, and backend integration notice.
+### Reservations
 
----
+- Multi-step reservation request interface for location, date, service/time, party size, and preferences.
+- Displays a review and confirmation state with a generated reference.
+- The route `/reservations` currently uses `ReservationSuite` in `src/components/ReservationSuite.tsx`.
+- A second five-step flow exists in `src/components/reservations/ReservationFlow.tsx`, but it is not currently connected to the route.
+- Submitting a reservation does not save it or contact a restaurant.
 
-## 📂 Project Structure
+### Story and restaurant information
 
-```
+- Restaurant story, culinary philosophy, and brand content.
+- Branch/location details, opening hours, contact links, and map embeds from configured data.
+- Shared navigation, footer, and not-found page for the inner routes.
+
+### Events and contact
+
+- Private dining and event information with an event enquiry form.
+- Contact form, branch selection, and FAQ interface.
+- Forms validate input and display local success states; they do not send submissions to staff or a server.
+
+### Login and newsletter interfaces
+
+- Login page UI with password/OTP modes and a password recovery interaction.
+- Footer newsletter signup interface.
+- These are front-end demonstrations only. There is no real OTP delivery, account creation, login, recovery email, or mailing-list subscription.
+
+### Accessibility and responsive behavior
+
+- Responsive layouts for desktop, tablet, and mobile widths.
+- Interactive controls use semantic elements and several components include labels and dialog attributes.
+- Motion-aware behavior is used for the construction notice, including reduced-motion preference support.
+
+## Pages and routes
+
+| Path | Functionality |
+| --- | --- |
+| `/` | Bespoke restaurant homepage and brand experience |
+| `/menu` | Searchable and filterable menu |
+| `/story` | Restaurant story and culinary philosophy |
+| `/reservations` | Reservation request interface |
+| `/events` | Private dining information and enquiry form |
+| `/contact` | Branch information, contact form, and FAQs |
+| `/login` | Login, OTP, and password-recovery UI |
+| Other paths | Not-found page |
+
+The homepage has its own bespoke layout. The inner pages use a shared navigation and footer. A dismissible construction notice is displayed when the app starts.
+
+## Project structure
+
+```text
 src/
-├── components/
-│   ├── common/
-│   │   ├── Badge.tsx               # Dietary and category pills
-│   │   ├── Button.tsx              # Luxury button variants (primary, secondary, outline)
-│   │   ├── Footer.tsx              # Editorial footer with newsletter & branch links
-│   │   ├── Navbar.tsx              # Sticky nav with scroll transition & mobile drawer
-│   │   ├── ScrollToTop.tsx         # Router scroll reset
-│   │   └── SectionHeading.tsx      # Eyebrow, serif titles, and luxury dividers
-│   ├── home/
-│   │   ├── FeaturedMenuSection.tsx # Category filterable menu showcase
-│   │   ├── HeroSection.tsx         # Cinematic split hero with smooth scroll indicator
-│   │   ├── IntroductionSection.tsx # Asymmetrical editorial image/text layout
-│   │   ├── LocationContactSection.tsx # Interactive branch map & hours
-│   │   ├── PrivateEventsSection.tsx # Visual private dining showcase
-│   │   ├── SignatureExperiencesSection.tsx # 3 visual experience cards
-│   │   ├── StoryPreviewSection.tsx # Brand philosophy & interior photography
-│   │   └── TestimonialCarousel.tsx # Guest reflections carousel with sample labeling
-│   └── reservations/
-│       ├── ReservationFlow.tsx     # 5-step controller & progress stepper
-│       ├── Step1Branch.tsx         # Branch selector cards
-│       ├── Step2Date.tsx           # Interactive calendar component
-│       ├── Step3SessionTime.tsx    # Lunch/Dinner session & time slots
-│       ├── Step4CustomerInfo.tsx   # React Hook Form + Zod patron form
-│       └── Step5Confirmation.tsx   # Summary review & confirmation receipt
-├── config/
-│   └── restaurant.config.ts        # Centralized business & menu configuration
-├── lib/
-│   └── utils.ts                    # Class merging, date formatters, booking code generator
-├── pages/
-│   ├── ContactPage.tsx             # Branches, map, contact form & FAQ accordion
-│   ├── EventsPage.tsx              # Private dining salons, amenities & enquiry form
-│   ├── HomePage.tsx                # Complete homepage experience
-│   ├── LoginPage.tsx               # Password / OTP authentication portal
-│   ├── MenuPage.tsx                # Filterable a la carte menu with search & diet tags
-│   ├── NotFoundPage.tsx            # 404 page with navigation fallbacks
-│   ├── ReservationsPage.tsx        # Dedicated booking journey
-│   └── StoryPage.tsx               # Culinary heritage, philosophy & team artisans
-├── types/
-│   └── index.ts                    # TypeScript models
-├── App.tsx                         # Navigation routes & layout
-├── main.tsx                        # React DOM entry point
-└── index.css                       # Tailwind layers & typography styling
+  components/
+    common/         Shared navigation, footer, buttons, badges, and headings
+    home/           Reusable homepage sections
+    menu/           Interactive 3D menu book and page materials
+    reservations/   Five-step reservation flow and step components
+    gallery/        Animated gallery and cover-flow presentation
+    philosophy/     Culinary time-capsule presentation
+    RasoraaExperience.tsx  Active bespoke homepage experience
+    ReservationSuite.tsx   Reservation experience used by /reservations
+  config/
+    restaurant.config.ts   Branch, menu, story, event, and guest content
+  data/
+    menuData.ts            Dish and interactive book data for the homepage
+  lib/
+    utils.ts               Shared formatting and utility functions
+  pages/                    Route-level page components
+  types/                    Shared TypeScript models
+  App.tsx                   Router, shared layout, and construction notice
+  index.css                 Tailwind layers and global/custom styles
+  main.tsx                  React application entry point
+public/                      Logos, food photography, and visual assets
 ```
 
----
+## Content sources and project scope
 
-## 🚀 Running the Project
+- The bespoke homepage reads dish and gallery content from `src/data/menuData.ts` and defines many of its visual sections in `src/components/RasoraaExperience.tsx`.
+- Other content pages primarily use `RESTAURANT_CONFIG` in `src/config/restaurant.config.ts` for branch, menu, story, event, and FAQ content.
+- Business details in these sources are not fully aligned. Some homepage content uses Indian contact details and rupee prices, while the centralized config contains fictional US branch details and USD prices. Verify all addresses, phone numbers, email addresses, opening hours, and prices before presenting the site as live restaurant information.
+- The root project is the Vite app described here. `temp_extracted/` contains a separate Next.js scaffold and is not part of the root app's build. The nested `Rasoraa/` directory is also separate from the root `src/` tree.
 
-### Development Server
+## Setup and commands
+
+Requirements: Node.js compatible with the installed Vite and TypeScript versions, and pnpm.
+
 ```bash
-npm run dev
-# or
-pnpm run dev
+pnpm install
+pnpm dev
 ```
 
-### Production Build
+Vite serves the app at `http://localhost:5173` by default.
+
 ```bash
-npm run build
-# or
-pnpm run build
+pnpm build     # Type-check and create a production build in dist/
+pnpm preview   # Serve the production build locally
 ```
 
-### Preview Production Build
-```bash
-npm run preview
-# or
-pnpm run preview
-```
+## Deployment
+
+`vercel.json` rewrites incoming paths to `index.html` so client-side routes can load on direct navigation. Build the application with `pnpm build` and deploy the generated `dist/` directory using a static host configured for that rewrite behavior.
