@@ -66,8 +66,8 @@ export const CulinaryTimeCapsule: React.FC = () => {
 
   return (
     <div className="relative w-full max-w-[500px] sm:max-w-[540px] lg:max-w-[560px] mx-auto select-none py-4">
-      {/* ─── Ambient Atmospheric Backlight (Emerald & Antique Gold) ─── */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[380px] sm:w-[480px] h-[340px] sm:h-[400px] bg-gradient-to-tr from-[#1B512D]/40 via-[#C5A880]/15 to-transparent blur-[90px] sm:blur-[110px] pointer-events-none -z-20 rounded-full" />
+      {/* ─── Ambient Atmospheric Backlight (Olive & Warm Cream) ─── */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[380px] sm:w-[480px] h-[340px] sm:h-[400px] bg-gradient-to-tr from-[#3E4132]/50 via-[#EDE8D4]/15 to-transparent blur-[90px] sm:blur-[110px] pointer-events-none -z-20 rounded-full" />
 
       {/* ─── Subtle Whispering Rising Smoke Effect over Panel 3 (Clay Pit) ─── */}
       <div className="absolute top-[18%] left-[52%] -translate-x-1/2 w-24 h-48 pointer-events-none -z-10 opacity-40 mix-blend-screen overflow-hidden">
@@ -297,8 +297,8 @@ export const CulinaryTimeCapsule: React.FC = () => {
                 onClick={() => setActiveMobileTab(idx)}
                 className={`py-2 px-1 rounded-xl border flex flex-col items-center justify-center transition-all duration-300 text-center ${
                   isActive
-                    ? 'bg-[#1B512D] border-[#C5A880] text-[#E2CCA6] shadow-[0_0_15px_rgba(27,81,45,0.4)]'
-                    : 'bg-white/[0.03] border-white/10 text-neutral-400 hover:text-white'
+                    ? 'bg-[#36392C] border-[#EDE8D4] text-[#EDE8D4] shadow-[0_0_15px_rgba(40,43,32,0.45)]'
+                    : 'bg-white/[0.05] border-[#EDE8D4]/15 text-[#E3DECA] hover:text-white'
                 }`}
               >
                 <span className="text-[9px] font-mono font-semibold tracking-widest">{ch.number}</span>

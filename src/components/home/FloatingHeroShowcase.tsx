@@ -154,8 +154,8 @@ export const FloatingHeroShowcase: React.FC<FloatingHeroShowcaseProps> = ({ onSe
 
   return (
     <div className="relative w-full max-w-[460px] select-none mx-auto flex flex-col items-center">
-      {/* ─── Ambient Emerald & Warm Amber Volumetric Lighting ─── */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[340px] sm:w-[420px] h-[280px] sm:h-[340px] bg-gradient-to-tr from-[#1B512D]/40 via-[#C5A880]/10 to-transparent blur-[80px] sm:blur-[100px] pointer-events-none -z-20 rounded-full" />
+      {/* ─── Ambient Olive & Warm Cream Volumetric Lighting ─── */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[340px] sm:w-[420px] h-[280px] sm:h-[340px] bg-gradient-to-tr from-[#3F4234]/50 via-[#EDE8D4]/15 to-transparent blur-[80px] sm:blur-[100px] pointer-events-none -z-20 rounded-full" />
 
       {/* ─── Top Eyebrow: Imperial Signature with gold line ─── */}
       <div className="w-full flex flex-col items-start px-2 sm:px-4 mb-1.5 sm:mb-3">
@@ -168,10 +168,10 @@ export const FloatingHeroShowcase: React.FC<FloatingHeroShowcaseProps> = ({ onSe
             transition={{ duration: 0.35 }}
             className="flex flex-col items-start"
           >
-            <span className="text-[9.5px] sm:text-[10.5px] font-mono tracking-[0.28em] text-[#C5A880] uppercase">
+            <span className="text-[9.5px] sm:text-[10.5px] font-mono tracking-[0.28em] text-[#EDE8D4] uppercase">
               {currentDish.badge}
             </span>
-            <div className="w-10 sm:w-12 h-[1px] bg-[#C5A880]/70 mt-1" />
+            <div className="w-10 sm:w-12 h-[1px] bg-[#EDE8D4]/70 mt-1" />
           </motion.div>
         </AnimatePresence>
       </div>
@@ -260,7 +260,7 @@ export const FloatingHeroShowcase: React.FC<FloatingHeroShowcaseProps> = ({ onSe
             className="space-y-1 sm:space-y-1.5"
           >
             {/* Category Eyebrow */}
-            <span className="text-[9.5px] sm:text-[10px] font-mono tracking-[0.24em] text-[#C5A880] uppercase block">
+            <span className="text-[9.5px] sm:text-[10px] font-mono tracking-[0.24em] text-[#EDE8D4] uppercase block">
               {currentDish.discipline}
             </span>
 
@@ -270,15 +270,15 @@ export const FloatingHeroShowcase: React.FC<FloatingHeroShowcaseProps> = ({ onSe
                 {currentDish.title}
               </h3>
               <div className="flex items-center gap-2.5 shrink-0">
-                <span className="w-6 sm:w-10 h-[1px] bg-white/20 hidden sm:block" />
-                <span className="font-mono text-lg sm:text-xl lg:text-2xl font-semibold text-[#2E8B4E] tracking-tight">
+                <span className="w-6 sm:w-10 h-[1px] bg-[#EDE8D4]/30 hidden sm:block" />
+                <span className="font-mono text-lg sm:text-xl lg:text-2xl font-semibold text-[#EDE8D4] tracking-tight">
                   {currentDish.price}
                 </span>
               </div>
             </div>
 
             {/* Preparation Subtitle */}
-            <p className="text-[11.5px] sm:text-[13px] text-neutral-400 font-light leading-relaxed">
+            <p className="text-[11.5px] sm:text-[13px] text-[#E3DECA] font-light leading-relaxed">
               {currentDish.subtitle}
             </p>
           </motion.div>
@@ -299,14 +299,14 @@ export const FloatingHeroShowcase: React.FC<FloatingHeroShowcaseProps> = ({ onSe
               }}
               className={`flex items-center gap-2.5 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full border transition-all duration-300 select-none group cursor-pointer ${
                 isActive
-                  ? 'bg-gradient-to-r from-[#1B512D] to-[#0A1A10] border-[#C5A880] shadow-[0_0_20px_rgba(27,81,45,0.45)] ring-1 ring-[#C5A880]/60 scale-105'
-                  : 'bg-[#060D08]/60 border-white/10 hover:border-white/30 hover:bg-white/[0.04]'
+                  ? 'bg-gradient-to-r from-[#444738] to-[#36392C] border-[#EDE8D4]/80 shadow-[0_0_20px_rgba(40,43,32,0.5)] ring-1 ring-[#EDE8D4]/40 scale-105'
+                  : 'bg-[#484B3B]/70 border-[#EDE8D4]/20 hover:border-[#EDE8D4]/45 hover:bg-[#444738]'
               }`}
             >
               {/* Dish Miniature Thumbnail */}
               <div
                 className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full overflow-hidden p-0.5 border flex items-center justify-center shrink-0 transition-colors ${
-                  isActive ? 'bg-[#050C07] border-[#C5A880]/60' : 'bg-black/40 border-white/10 group-hover:border-white/20'
+                  isActive ? 'bg-[#36392C] border-[#EDE8D4]/60' : 'bg-[#3A3D30]/60 border-white/15 group-hover:border-[#EDE8D4]/40'
                 }`}
               >
                 <img
@@ -320,14 +320,14 @@ export const FloatingHeroShowcase: React.FC<FloatingHeroShowcaseProps> = ({ onSe
               <div className="flex items-center gap-1.5 text-xs pr-1">
                 <span
                   className={`text-[9.5px] sm:text-[10px] font-mono transition-colors ${
-                    isActive ? 'text-[#C5A880] font-semibold' : 'text-neutral-500'
+                    isActive ? 'text-[#EDE8D4] font-semibold' : 'text-[#D3CEBA]'
                   }`}
                 >
                   {dish.id}
                 </span>
                 <span
                   className={`font-serif tracking-wide transition-colors ${
-                    isActive ? 'text-[#FBF9F5]' : 'text-neutral-400 group-hover:text-white'
+                    isActive ? 'text-white' : 'text-[#E3DECA] group-hover:text-white'
                   }`}
                 >
                   {dish.shortName}
@@ -347,7 +347,7 @@ export const FloatingHeroShowcase: React.FC<FloatingHeroShowcaseProps> = ({ onSe
             exit={{ opacity: 0 }}
             transition={{ duration: 0.3 }}
             onClick={() => setIsLightboxOpen(false)}
-            className="fixed inset-0 z-[120] bg-[#070C09]/94 backdrop-blur-xl flex flex-col items-center justify-between p-4 sm:p-8 cursor-zoom-out select-none"
+            className="fixed inset-0 z-[120] bg-[#444738]/95 backdrop-blur-xl flex flex-col items-center justify-between p-4 sm:p-8 cursor-zoom-out select-none"
           >
             {/* Top Bar with Badge & Close Button */}
             <div

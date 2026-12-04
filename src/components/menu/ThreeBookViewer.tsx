@@ -164,7 +164,7 @@ export const ThreeBookViewer: React.FC<ThreeBookViewerProps> = () => {
             <motion.div
               initial={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#070B08]/90 backdrop-blur-md rounded-2xl border border-white/10"
+              className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#4A4D3D]/95 backdrop-blur-md rounded-2xl border border-[#EDE8D4]/20"
             >
               <div className="relative w-16 h-16 mb-4">
                 <div className="absolute inset-0 rounded-full border-2 border-[#C5A880]/20" />

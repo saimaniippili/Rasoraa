@@ -199,24 +199,24 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(7, 12, 9, 0.85);
-  border: 1px solid rgba(200, 169, 98, 0.45);
-  color: #C8A962;
+  background: rgba(68, 71, 56, 0.88);
+  border: 1px solid rgba(237, 232, 212, 0.45);
+  color: #EDE8D4;
   cursor: pointer;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   transition: all 200ms ease;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
 
 .rasoraa-cover-flow__arrow:hover {
-  background: rgba(18, 45, 30, 0.95);
-  border-color: #C8A962;
-  color: #FAF8F5;
+  background: rgba(54, 57, 44, 0.96);
+  border-color: #EDE8D4;
+  color: #FFFFFF;
   transform: translateY(-50%) scale(1.08);
-  box-shadow: 0 0 25px rgba(200, 169, 98, 0.25);
+  box-shadow: 0 0 25px rgba(237, 232, 212, 0.25);
 }
 
 .rasoraa-cover-flow__arrow:active {
@@ -291,7 +291,7 @@
   .rasoraa-cover-flow__arrow {
     width: 38px;
     height: 38px;
-    background: rgba(7, 12, 9, 0.9);
+    background: rgba(68, 71, 56, 0.92);
   }
 
   .rasoraa-cover-flow__arrow--prev {

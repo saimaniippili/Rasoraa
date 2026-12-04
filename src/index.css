@@ -36,32 +36,32 @@
 }
 
 :root {
-  /* User-Defined Signature Palette #1B512D */
-  --color-leaf: #1B512D;
-  --color-leaf-dark: #0F2F1A;
-  --color-leaf-light: #2E8B4E;
-  --color-leaf-glow: rgba(27, 81, 45, 0.45);
-  --color-leaf-subtle: rgba(27, 81, 45, 0.15);
-  --color-leaf-border: rgba(27, 81, 45, 0.4);
+  /* Client-Matched Olive & Parchment Cream Palette */
+  --color-leaf: #5D604D;
+  --color-leaf-dark: #444738;
+  --color-leaf-light: #72765F;
+  --color-leaf-glow: rgba(93, 96, 77, 0.45);
+  --color-leaf-subtle: rgba(93, 96, 77, 0.25);
+  --color-leaf-border: rgba(237, 232, 212, 0.35);
 
-  /* Royal Gold & Warm Accents */
-  --color-gold: #C8A962;
-  --color-gold-light: #E0C788;
-  --color-gold-dark: #9F8038;
-  --color-gold-glow: rgba(200, 169, 98, 0.25);
+  /* Royal Gold & Warm Cream Accents */
+  --color-gold: #E3D2AC;
+  --color-gold-light: #EDE8D4;
+  --color-gold-dark: #C5A880;
+  --color-gold-glow: rgba(237, 232, 212, 0.25);
 
-  /* Deep Atmospheric Charcoal Emerald Canvas */
-  --color-bg-dark: #070C09;
-  --color-bg-surface: #0F2F1A;
-  --color-bg-card: #133B21;
-  --color-bg-card-hover: #1B512D;
-  --color-bg-deep: #050906;
+  /* Client Menu Olive-Moss Canvas */
+  --color-bg-dark: #5D604D;
+  --color-bg-surface: #4E5140;
+  --color-bg-card: #484B3B;
+  --color-bg-card-hover: #3F4234;
+  --color-bg-deep: #444738;
 
   /* Refined Typography Tones */
   --color-text-pure: #FFFFFF;
-  --color-text-warm: #F7F6F2;
-  --color-text-muted: #A3ACA5;
-  --color-text-faint: #6A7770;
+  --color-text-warm: #EDE8D4;
+  --color-text-muted: #E3DECA;
+  --color-text-faint: #D3CEBA;
 
   /* Luxury Glass & Hairline Borders */
   --border-subtle: rgba(255, 255, 255, 0.08);
