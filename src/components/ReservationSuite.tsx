@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, Check, Clock3, MapPin } from 'lucide-react';
@@ -356,3 +356,7 @@ export const ReservationSuite: React.FC = () => {
     </main>
   );
 };
+
+
+
+

@@ -25,7 +25,7 @@ export const Footer: React.FC = () => {
   };
 
   return (
-    <footer className="bg-slate-950 text-white border-t border-slate-800 relative overflow-hidden">
+    <footer className="bg-[#e4d9bc] text-[#26352b] border-t border-[#d5c7a6] relative overflow-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-12 relative z-10">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8 pb-14 border-b border-slate-800">
           {/* Brand Identity & Legacy (4 cols) */}
@@ -94,11 +94,6 @@ export const Footer: React.FC = () => {
               <li>
                 <Link to="/reservations" className="hover:text-white transition-colors">
                   Table Reservations
-                </Link>
-              </li>
-              <li>
-                <Link to="/events" className="hover:text-white transition-colors">
-                  Private Banquets
                 </Link>
               </li>
               <li>

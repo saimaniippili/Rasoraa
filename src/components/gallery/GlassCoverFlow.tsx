@@ -429,10 +429,6 @@ export const GlassCoverFlow: React.FC<GlassCoverFlowProps> = ({
 const GlassCoverCard: React.FC<{ item: CoverFlowItem; active: boolean }> = ({ item, active }) => {
   return (
     <div className={`rasoraa-cover-card__inner ${active ? 'rasoraa-cover-card__inner--active' : ''}`}>
-      {/* Glossy Floor Reflection with Mirrored Image */}
-      <div className="rasoraa-cover-card__reflection">
-        <img src={item.image} alt="" aria-hidden="true" />
-      </div>
 
       {/* Main Glass Face */}
       <div className="rasoraa-cover-card__face">
