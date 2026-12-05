@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, Phone, Calendar, ChevronRight } from 'lucide-react';
+import { Menu, X, Phone, Calendar, ChevronRight, ShoppingBag } from 'lucide-react';
 import { RESTAURANT_CONFIG } from '../../config/restaurant.config';
 import { Button } from './Button';
 import { cn } from '../../lib/utils';
@@ -109,6 +109,9 @@ export const Navbar: React.FC = () => {
 
             {/* Right Action CTAs */}
             <div className="hidden sm:flex items-center space-x-3.5">
+              <Link to="/online-order" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-[#174f31] transition-colors hover:bg-black/5" aria-label="Order online">
+                <ShoppingBag className="h-4 w-4" /><span>Order Online</span>
+              </Link>
               <Link
                 to="/login?method=otp"
                 className={cn(
@@ -206,6 +209,7 @@ export const Navbar: React.FC = () => {
               })}
 
               <div className="pt-4 mt-2 border-t border-[#c5a880]/50 flex flex-col space-y-2">
+                <Link to="/online-order" className="w-full"><Button variant="primary" size="md" className="w-full bg-[#174f31] text-white" icon={ShoppingBag}>Order Online</Button></Link>
                 <Link to="/login?method=otp" className="w-full">
                   <Button variant="outline" size="md" className="w-full" icon={Phone}>
                     Phone Sign In

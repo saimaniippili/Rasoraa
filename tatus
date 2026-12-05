@@ -1,0 +1,56 @@
+[33m5850ec0[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mdevelopment[m[33m, [m[1;31morigin/development[m[33m)[m updated background color and few modifications
+[33m2d67756[m Updated Readme.md file
+[33m88b79e3[m[33m ([m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m, [m[1;32mmain[m[33m)[m Under Construction tag
+[33m9298154[m Merge origin/development into development
+[33m3c0af65[m back gound logo added,few UI changes,guest Count
+[33md28d02b[m refactor(menu): remove outer container box around 3D dining folio for seamless background integration
+[33m357c5e2[m refactor(gallery): completely remove outer rectangular carousel container and boundaries for seamless page integration
+[33md99d109[m fix(carousel): remove spring bounce, implement pure directional glide following cursor motion
+[33mfb1f099[m chore(skill): sync updated smooth cover flow into skill resources
+[33m5e5b097[m fix(carousel): resolve sticking on tablet and mobile views with butter-smooth physics engine and high-z touch navigation
+[33m2704b5a[m Merge main into development
+[33m0e814d7[m feat(skill): add luxury-restaurant-experience skill and reusable resources
+[33m0e06c33[m fix(branding): remove duplicate RR logos in hero and sections, keeping single constant whole-page transparent watermark
+[33m572394a[m feat(branding): add ultra-subtle transparent RR monogram watermark to whole page and key sections
+[33ma4aad5d[m style(theme): adopt regal #1B512D deep forest emerald color palette across application
+[33m81841e5[m style(reservation): compact Sanctuary Table Suite form to perfectly fit page viewport
+[33m3e2cb36[m style(philosophy): gracefully scale down left column typography and spacing
+[33m9a1c6bf[m feat(philosophy): recreate Culinary Time Capsule four-layer glass panel installation
+[33m4542971[m style(hero): gracefully decrease floating showcase and food platter size
+[33m439fe4d[m chore: ignore tsbuildinfo
+[33m4e0a432[m feat(hero): eliminate auto-preview modal, implement deliberate click-to-lightbox, and add studio-grade transparent assets
+[33m0a4baad[m feat(hero): transform hero card into floating culinary showcase with transparent food imagery and swipe interaction
+[33mac1fc18[m fix(hero): revert desktop container size and remove top benediction bar
+[33m8e9a0d2[m style(layout): uniformly decrease desktop section scale, max-widths and paddings
+[33m8cee415[m fix(menu): resize book for laptops, remove mouse wheel zoom, enable smooth page scrolling around borders, and calibrate mobile pinch zoom
+[33mbb2ff26[m fix(gallery): remove scrolling pagination indicator across all devices
+[33mc62cc33[m fix(gallery): resize cards to elegant proportions and ensure zero overflow clipping on desktop
+[33m924f4e4[m fix(cover-flow): remove stage bounding borders and smooth rotation dynamics
+[33me948c92[m feat(gallery): integrate Glass Cover Flow into Visual Chronicles with Rasoraa luxury identity
+[33m05972c9[m feat(3d-book): add pinch-to-zoom, pan, double-tap zoom toggle, and wheel zoom
+[33m4d465b0[m fix(threejs-book): dynamic mobile framing, prominent cover scaling, and bold high-contrast typography
+[33m0bc218b[m fix(mobile-view): fix book edge clipping with 2.38 width framing, enhance font contrast and brightness, remove all surrounding tabs and buttons
+[33m46800f0[m feat(menu): implement realistic Three.js page-flip physics from zjy365/threejs-page-flip with Rasoraa branding, logo, and mobile responsiveness
+[33mc088378[m feat(mobile-nav): add 3-dots dropdown menu for mobile & tablet with all pages and CTAs
+[33mb2d1555[m fix: responsive alignment across all mobile, tablet, and desktop aspect ratios
+[33m5d63009[m fix: navbar text wrapping, letter-spacing, and top bar clean alignment
+[33mf491711[m back gound logo added,few UI changes,guest Count
+[33m78f3b28[m feat: enhance 3D paper turning physics with cylindrical arching and add tactile touch-swipe mobile pocket folio
+[33mb33a1f8[m feat: complete luxury interactive dining folio with authentic 3D ivory parchment paper and leather hardcover
+[33me2e0346[m feat: enhance book with realistic 3D paper leaf turning physics, dynamic lighting, corner peeling and paper stack thickness
+[33mbd3efba[m feat: implement luxury interactive 3D restaurant menu book folio with audio and page turning
+[33m1ad7d54[m feat: implement official Rasoraa menu with live search, 8 categories, exact PDF pricing, and Chef Freshness Pledge
+[33m95c2b97[m feat: integrate official Rasoraa branding, Rajan R Founder credentials, and Heritage Town Pondicherry flagship address
+[33m1888368[m feat: add interactive calendar date picker with month navigation to table reservation suite
+[33m15cebc4[m feat: complete editorial haute cuisine redesign with Cormorant Garamond typography, unhurried negative space, Michelin tasting carte, and luxury scrollytelling
+[33mff698f6[m feat: enhance hero design with architectural portrait frame, editorial typography, subtle champagne & emerald palette, and luxury marquee
+[33md7fbe6b[m feat: refine navigation (Home, About Us, Menu, Gallery, Events, Contact), add social links (Facebook, Instagram, WhatsApp), clean 3D hero stage, and verify production build
+[33m559cba4[m feat: complete luxury fine-dining navbar with transparent logo, refined typography, and unclipped actions
+[33m7e89e7b[m fix: make 3D hero stage fully responsive on mobile with compact alchemy orbs and centered telemetry badge
+[33mf9ad8ad[m fix: make marquee strip scroll continuously in an infinite seamless loop
+[33mae85d3e[m feat: complete interactive 3D hero with mouse tilt, ember particle physics, and alchemy nodes
+[33mecba5b9[m feat: adopt New-Restaurant architecture with #22AA00 palette, kinetic hero, horizontal snap reel, and responsive header
+[33mfa7b835[m Adopt Esencja fine dining UI with #22AA00 pure veg green palette
+[33m19c386b[m Clean temp clones
+[33m1a28dcf[m Transform UI into bespoke OBSCURA & Esencja luxury fine dining experience
+[33mdeb3484[m Rasoraa luxury multicuisine restaurant

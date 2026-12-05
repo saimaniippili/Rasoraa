@@ -3,6 +3,10 @@ import { CheckCircle2, Phone } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { RESTAURANT_CONFIG } from '../config/restaurant.config';
 import { Button } from '../components/common/Button';
+import { apiRequest, formatRupees } from '../lib/api';
+
+type Customer = { id: string; phone: string; role: string };
+type OrderSummary = { id: string; orderNumber: string; status: string; totalPaise: number; createdAt: string; items: { itemName: string; quantity: number }[]; delivery?: { status: string; trackingCode?: string | null; estimatedAt?: string | null } | null };
 
 export const LoginPage: React.FC = () => {
   const [phoneNumber, setPhoneNumber] = useState('');
@@ -10,8 +14,19 @@ export const LoginPage: React.FC = () => {
   const [otpSent, setOtpSent] = useState(false);
   const [authSuccess, setAuthSuccess] = useState(false);
   const [otpError, setOtpError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [customer, setCustomer] = useState<Customer | null>(null);
+  const [history, setHistory] = useState<OrderSummary[]>([]);
 
-  const handleSendOtp = (event: React.FormEvent) => {
+  React.useEffect(() => {
+    apiRequest<Customer>('/auth/me').then(async (current) => {
+      setCustomer(current);
+      const orders = await apiRequest<OrderSummary[]>('/me/orders');
+      setHistory(orders);
+    }).catch(() => undefined);
+  }, []);
+
+  const handleSendOtp = async (event: React.FormEvent) => {
     event.preventDefault();
     const digits = phoneNumber.replace(/\D/g, '');
     if (digits.length < 10 || digits.length > 15) {
@@ -19,17 +34,31 @@ export const LoginPage: React.FC = () => {
       return;
     }
     setOtpError('');
-    setOtpSent(true);
-    setOtp('');
+    setBusy(true);
+    try {
+      await apiRequest('/auth/otp/request', { method: 'POST', body: JSON.stringify({ phone: phoneNumber }) });
+      setOtpSent(true);
+      setOtp('');
+    } catch (error) { setOtpError(error instanceof Error ? error.message : 'Could not send code.'); }
+    finally { setBusy(false); }
   };
 
-  const handleSignIn = (event: React.FormEvent) => {
+  const handleSignIn = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (otpSent && otp === '5829') {
+    if (!otpSent) return;
+    setBusy(true);
+    try {
+      const result = await apiRequest<{ user: Customer }>('/auth/otp/verify', { method: 'POST', body: JSON.stringify({ phone: phoneNumber, code: otp }) });
+      setCustomer(result.user);
       setAuthSuccess(true);
-      return;
-    }
-    setOtpError('That code is not correct. Try again.');
+      setHistory(await apiRequest<OrderSummary[]>('/me/orders'));
+    } catch (error) { setOtpError(error instanceof Error ? error.message : 'Verification failed.'); }
+    finally { setBusy(false); }
+  };
+
+  const handleSignOut = async () => {
+    await apiRequest('/auth/logout', { method: 'POST' }).catch(() => undefined);
+    setCustomer(null); setAuthSuccess(false); setHistory([]); setOtpSent(false); setOtp('');
   };
 
   return (
@@ -49,19 +78,20 @@ export const LoginPage: React.FC = () => {
         </div>
 
         <section className="rounded-3xl border border-[#d5c7a6] bg-[#f8f3e5] p-6 shadow-card sm:p-8">
-          {authSuccess ? (
+          {customer || authSuccess ? (
             <div className="space-y-4 py-6 text-center">
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-[#b9c9b7] bg-[#e7eee3] text-[#1b512d]">
                 <CheckCircle2 className="h-7 w-7" />
               </div>
               <h1 className="font-serif text-2xl font-semibold text-[#26352b]">You’re signed in</h1>
-              <p className="text-sm text-[#596258]">Your phone number has been verified for this preview.</p>
+              <p className="text-sm text-[#596258]">Signed in with {customer?.phone}. Your order history is private to this account.</p>
               <Link to="/reservations" className="block pt-2">
                 <Button variant="primary" size="md" className="w-full bg-[#1b512d] font-semibold text-[#f8f3e5] hover:bg-[#143d22]">
                   Proceed to Table Booking
                 </Button>
               </Link>
-              <button type="button" onClick={() => setAuthSuccess(false)} className="text-sm font-medium text-[#1b512d] hover:underline">
+              <div className="mt-6 border-t border-[#d5c7a6] pt-4 text-left"><h2 className="font-serif text-xl">Order history &amp; delivery tracking</h2>{history.length ? <ul className="mt-3 divide-y divide-[#e2d8c2]">{history.map((order) => <li key={order.id} className="py-3 text-sm"><div className="flex justify-between gap-3"><strong>{order.orderNumber}</strong><span>{formatRupees(order.totalPaise)}</span></div><p className="mt-1 text-xs text-[#596258]">{order.status} · {order.items.map((item) => `${item.quantity}× ${item.itemName}`).join(', ')}</p>{order.delivery && <p className="mt-1 text-xs font-semibold text-[#167451]">Delivery: {order.delivery.status.replace(/_/g, ' ')}{order.delivery.trackingCode ? ` · Tracking ${order.delivery.trackingCode}` : ''}{order.delivery.estimatedAt ? ` · ETA ${new Date(order.delivery.estimatedAt).toLocaleString('en-IN')}` : ''}</p>}</li>)}</ul> : <p className="mt-2 text-sm text-[#596258]">No orders yet.</p>}</div>
+              <button type="button" onClick={handleSignOut} className="mt-4 text-sm font-medium text-[#1b512d] hover:underline">
                 Sign out
               </button>
             </div>
@@ -112,9 +142,7 @@ export const LoginPage: React.FC = () => {
                       className="w-full rounded-xl border border-[#d5c7a6] bg-[#efe5cc] px-4 py-3 text-center font-mono tracking-[0.3em] text-[#26352b] placeholder:font-sans placeholder:tracking-normal placeholder:text-[#77796f] focus:border-[#1b512d] focus:bg-[#fdfaf1] focus:outline-none"
                     />
                     {otpError && <p className="mt-2 text-xs font-medium text-[#9b3d32]">{otpError}</p>}
-                    <p className="mt-2 text-xs leading-relaxed text-[#596258]">
-                      SMS delivery is not connected in this preview. Use demo code <strong className="text-[#26352b]">5829</strong>.
-                    </p>
+                    <p className="mt-2 text-xs leading-relaxed text-[#596258]">Enter the one-time code sent to your phone. In local development, the code is printed in the backend terminal until an SMS provider is configured.</p>
                   </div>
                 )}
 
@@ -122,10 +150,10 @@ export const LoginPage: React.FC = () => {
                   type="submit"
                   variant="primary"
                   size="lg"
-                  disabled={otpSent && otp.length < 4}
+                  disabled={busy || (otpSent && otp.length < 6)}
                   className="w-full rounded-xl bg-[#1b512d] py-3 font-semibold text-[#f8f3e5] shadow-md hover:bg-[#143d22] disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {otpSent ? 'Sign In' : 'Send OTP'}
+                  {busy ? 'Please wait…' : otpSent ? 'Sign In' : 'Send OTP'}
                 </Button>
               </form>
 

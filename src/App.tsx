@@ -9,6 +9,9 @@ import { StoryPage } from './pages/StoryPage';
 import { ReservationsPage } from './pages/ReservationsPage';
 import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { QRMenuOrderPage } from './pages/QRMenuOrderPage';
+import { TableQrCodesPage } from './pages/TableQrCodesPage';
+import { StaffPage } from './pages/StaffPage';
 import { AlertTriangle } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 
@@ -25,7 +28,7 @@ const InnerPageLayout: React.FC = () => {
 };
 
 export const App: React.FC = () => {
-  const [showConstructionNotice, setShowConstructionNotice] = React.useState(true);
+  const [showConstructionNotice, setShowConstructionNotice] = React.useState(() => !['/order', '/online-order', '/qr-codes', '/login', '/staff'].includes(window.location.pathname));
   const prefersReducedMotion = useReducedMotion();
 
   return (
@@ -34,6 +37,10 @@ export const App: React.FC = () => {
       <Routes>
         {/* Editorial Home Experience with native bespoke header & footer */}
         <Route path="/" element={<HomePage />} />
+        <Route path="/order" element={<QRMenuOrderPage />} />
+        <Route path="/online-order" element={<QRMenuOrderPage online />} />
+        <Route path="/qr-codes" element={<TableQrCodesPage />} />
+        <Route path="/staff" element={<StaffPage />} />
 
         {/* 5-Step Dedicated Table Reservation Suite */}
         <Route path="/reservations" element={<ReservationsPage />} />

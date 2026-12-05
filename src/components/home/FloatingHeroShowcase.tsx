@@ -239,24 +239,24 @@ export const FloatingHeroShowcase: React.FC<FloatingHeroShowcaseProps> = ({ onSe
                 className="max-w-[80%] max-h-[80%] sm:max-w-[84%] sm:max-h-[84%] object-contain filter drop-shadow-[0_18px_40px_rgba(0,0,0,0.75)] pointer-events-none transition-transform duration-500 group-hover:scale-[1.03]"
               />
 
-              {/* Discreet Zoom Affordance Pill on Hover */}
-              <button
-                type="button"
-                aria-label={`View ${currentDish.title} in high resolution`}
-                onPointerDownCapture={(event) => event.stopPropagation()}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  setIsLightboxOpen(true);
-                }}
-                className="absolute bottom-3 right-4 z-20 hidden sm:flex items-center gap-1.5 rounded-full border border-[#c5a880]/70 bg-[#f8f3e5]/95 px-3 py-1.5 text-[10px] font-medium text-[#26352b] shadow-md backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-auto cursor-zoom-in"
-              >
-                <Maximize2 size={11} className="text-[#8e6c3c]" />
-                <span className="font-mono tracking-wider text-[#26352b]">VIEW</span>
-              </button>
+
             </motion.div>
           </motion.div>
         </AnimatePresence>
       </div>
+
+      <button
+        type="button"
+        aria-label={'View ' + currentDish.title + ' in high resolution'}
+        onClick={(event) => {
+          event.stopPropagation();
+          setIsLightboxOpen(true);
+        }}
+        className="absolute bottom-3 right-4 z-30 hidden sm:flex items-center gap-1.5 rounded-full border border-[#c5a880]/70 bg-[#f8f3e5]/95 px-3 py-1.5 text-[10px] font-medium text-[#26352b] shadow-md backdrop-blur-sm opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity duration-300 cursor-zoom-in"
+      >
+        <Maximize2 size={11} className="text-[#8e6c3c]" />
+        <span className="font-mono tracking-wider text-[#26352b]">VIEW</span>
+      </button>
 
       {/* â”€â”€â”€ Food Information Layout (Below the Food Image) â”€â”€â”€ */}
       <div className="w-full px-2 sm:px-4 mt-1.5 sm:mt-3 text-left">
@@ -330,14 +330,14 @@ export const FloatingHeroShowcase: React.FC<FloatingHeroShowcaseProps> = ({ onSe
               <div className="flex items-center gap-1.5 text-xs pr-1">
                 <span
                   className={`text-[9.5px] sm:text-[10px] font-mono transition-colors ${
-                    'text-[#26352B]'
+                    '!text-[#26352B]'
                   }`}
                 >
                   {dish.id}
                 </span>
                 <span
                   className={`font-serif tracking-wide transition-colors ${
-                    'text-[#26352B]'
+                    '!text-[#26352B]'
                   }`}
                 >
                   {dish.shortName}
