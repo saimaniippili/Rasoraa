@@ -108,6 +108,8 @@ The homepage has its own bespoke layout. The inner pages use a shared navigation
 ## Project structure
 
 ```text
+start-project.ps1             One-command Windows startup helper
+stop-project.ps1              Stops this checkout's app processes and database container
 src/
   components/
     common/         Shared navigation, footer, buttons, badges, and headings
@@ -154,6 +156,30 @@ backend/
 ## Setup and commands
 
 Requirements: Node.js 20 or newer, npm, and Docker Desktop with Docker Compose. Install frontend dependencies from the repository root; install backend dependencies separately in `backend/`. You can use `npm.cmd` in Windows PowerShell when `npm` does not resolve to the Windows command shim.
+
+### One-command start (Windows)
+
+Start Docker Desktop, wait for it to finish loading, then run this from the project root:
+
+```powershell
+.\start-project.ps1
+```
+
+The script creates `backend/.env` from the sample only when no `.env` exists, installs missing dependencies, starts PostgreSQL, applies pending migrations, seeds the menu if the database is empty, and opens the frontend and API in separate PowerShell windows. It then opens `http://localhost:5173` in your browser. Keep the two app windows open while using the site.
+
+If Windows blocks the script because of the current PowerShell execution policy, run:
+
+```powershell
+powershell.exe -ExecutionPolicy Bypass -File .\start-project.ps1
+```
+
+To stop the whole project, open PowerShell in the repository root and run:
+
+```powershell
+.\stop-project.ps1
+```
+
+It stops this checkout's Node processes and PostgreSQL container. The Docker data volume is retained. You can also stop an individual app by pressing **Ctrl+C** in its terminal.
 
 ## Deployment
 
