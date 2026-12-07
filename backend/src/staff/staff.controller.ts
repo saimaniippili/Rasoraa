@@ -1,15 +1,20 @@
-﻿import { Body, Controller, Get, Param, Patch, Query, Req, UseGuards } from '@nestjs/common';
+﻿import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { UserRole } from '@prisma/client';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import type { AuthenticatedRequest } from '../auth/jwt-auth.guard.js';
 import { Roles } from '../auth/roles.decorator.js';
 import { RolesGuard } from '../auth/roles.guard.js';
 import {
+  CreateMenuCategoryDto,
+  CreateMenuItemDto,
+  CreateTableDto,
   OrdersFilterDto,
   ReservationsFilterDto,
   UpdateMenuAvailabilityDto,
+  UpdateMenuItemDto,
   UpdateOrderStatusDto,
   UpdateReservationStatusDto,
+  UpdateTableDto,
 } from './staff.dto.js';
 import { StaffService } from './staff.service.js';
 
@@ -33,6 +38,11 @@ export class StaffController {
     return this.staff.updateOrderStatus(id, dto, request.user!.userId);
   }
 
+  @Patch('orders/:id/mark-paid')
+  markOrderPaid(@Param('id') id: string) {
+    return this.staff.markOrderPaid(id);
+  }
+
   @Get('reservations')
   reservations(@Query() query: ReservationsFilterDto) {
     return this.staff.listReservations(query.date);
@@ -43,13 +53,58 @@ export class StaffController {
     return this.staff.updateReservationStatus(id, dto);
   }
 
+  @Get('menu-categories')
+  menuCategories() {
+    return this.staff.listMenuCategories();
+  }
+
+  @Post('menu-categories')
+  createMenuCategory(@Body() dto: CreateMenuCategoryDto) {
+    return this.staff.createMenuCategory(dto);
+  }
+
   @Get('menu-items')
   menuItems() {
     return this.staff.listMenuItems();
   }
 
+  @Post('menu-items')
+  createMenuItem(@Body() dto: CreateMenuItemDto) {
+    return this.staff.createMenuItem(dto);
+  }
+
+  @Patch('menu-items/:id')
+  updateMenuItem(@Param('id') id: string, @Body() dto: UpdateMenuItemDto) {
+    return this.staff.updateMenuItem(id, dto);
+  }
+
+  @Delete('menu-items/:id')
+  deleteMenuItem(@Param('id') id: string) {
+    return this.staff.deleteMenuItem(id);
+  }
+
   @Patch('menu-items/:id/availability')
   updateMenuAvailability(@Param('id') id: string, @Body() dto: UpdateMenuAvailabilityDto) {
     return this.staff.updateMenuAvailability(id, dto.isAvailable);
+  }
+
+  @Get('tables')
+  tables() {
+    return this.staff.listTables();
+  }
+
+  @Post('tables')
+  createTable(@Body() dto: CreateTableDto) {
+    return this.staff.createTable(dto);
+  }
+
+  @Patch('tables/:id')
+  updateTable(@Param('id') id: string, @Body() dto: UpdateTableDto) {
+    return this.staff.updateTable(id, dto);
+  }
+
+  @Delete('tables/:id')
+  deleteTable(@Param('id') id: string) {
+    return this.staff.deleteTable(id);
   }
 }

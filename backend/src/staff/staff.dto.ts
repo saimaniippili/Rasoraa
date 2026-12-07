@@ -1,5 +1,5 @@
-﻿import { IsBoolean, IsEnum, IsOptional, IsString } from 'class-validator';
-import { OrderStatus, ReservationStatus } from '@prisma/client';
+﻿import { IsArray, IsBoolean, IsEnum, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Max, Min } from 'class-validator';
+import { MenuGroup, OrderStatus, ReservationStatus } from '@prisma/client';
 
 export class OrdersFilterDto {
   @IsOptional()
@@ -30,4 +30,103 @@ export class UpdateReservationStatusDto {
 export class UpdateMenuAvailabilityDto {
   @IsBoolean()
   isAvailable!: boolean;
+}
+
+export class CreateMenuCategoryDto {
+  @IsString()
+  @IsNotEmpty()
+  name!: string;
+
+  @IsOptional()
+  @IsEnum(MenuGroup)
+  group?: MenuGroup;
+}
+
+export class CreateMenuItemDto {
+  @IsString()
+  @IsNotEmpty()
+  categoryId!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  name!: string;
+
+  @IsOptional()
+  @IsString()
+  description?: string;
+
+  @IsNumber()
+  @Min(1)
+  priceRupees!: number;
+
+  @IsOptional()
+  @IsBoolean()
+  isAvailable?: boolean;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  dietaryTags?: string[];
+}
+
+export class UpdateMenuItemDto {
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  categoryId?: string;
+
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  name?: string;
+
+  @IsOptional()
+  @IsString()
+  description?: string;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(1)
+  priceRupees?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  isAvailable?: boolean;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  dietaryTags?: string[];
+}
+
+export class CreateTableDto {
+  @IsString()
+  @IsNotEmpty()
+  code!: string;
+
+  @IsOptional()
+  @IsString()
+  displayName?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(30)
+  capacity?: number;
+}
+
+export class UpdateTableDto {
+  @IsOptional()
+  @IsString()
+  displayName?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(30)
+  capacity?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
 }

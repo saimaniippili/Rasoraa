@@ -1,7 +1,23 @@
-﻿import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { DeliveryStatus, OrderStatus, ReservationStatus } from '@prisma/client';
+﻿import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { DeliveryStatus, MenuGroup, OrderStatus, PaymentStatus, ReservationStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { UpdateOrderStatusDto, UpdateReservationStatusDto } from './staff.dto.js';
+import {
+  CreateMenuCategoryDto,
+  CreateMenuItemDto,
+  CreateTableDto,
+  UpdateMenuItemDto,
+  UpdateOrderStatusDto,
+  UpdateReservationStatusDto,
+  UpdateTableDto,
+} from './staff.dto.js';
+
+function slugify(value: string) {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '') || 'item';
+}
 
 const allowedOrderTransitions: Record<OrderStatus, OrderStatus[]> = {
   [OrderStatus.CREATED]: [OrderStatus.CONFIRMED, OrderStatus.CANCELLED],
@@ -83,9 +99,82 @@ export class StaffService {
 
   async listMenuItems() {
     return this.prisma.menuItem.findMany({
-      include: { category: { select: { name: true } } },
+      where: { isActive: true },
+      include: { category: { select: { id: true, name: true } } },
       orderBy: [{ category: { sortOrder: 'asc' } }, { name: 'asc' }],
     });
+  }
+
+  async listMenuCategories() {
+    return this.prisma.menuCategory.findMany({
+      where: { isActive: true },
+      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+    });
+  }
+
+  async createMenuCategory(dto: CreateMenuCategoryDto) {
+    const baseSlug = slugify(dto.name);
+    const slug = `${baseSlug}-${Date.now().toString(36).slice(-4)}`;
+    return this.prisma.menuCategory.create({
+      data: {
+        name: dto.name.trim(),
+        slug,
+        group: dto.group ?? MenuGroup.INDIAN,
+      },
+    });
+  }
+
+  async createMenuItem(dto: CreateMenuItemDto) {
+    const pricePaise = Math.round(dto.priceRupees * 100);
+    const slug = `${slugify(dto.name)}-${Date.now().toString(36).slice(-4)}`;
+    return this.prisma.menuItem.create({
+      data: {
+        categoryId: dto.categoryId,
+        name: dto.name.trim(),
+        slug,
+        description: dto.description?.trim() || null,
+        currentPricePaise: pricePaise,
+        isAvailable: dto.isAvailable ?? true,
+        dietaryTags: dto.dietaryTags ?? [],
+        prices: { create: { pricePaise } },
+      },
+      include: { category: { select: { id: true, name: true } } },
+    });
+  }
+
+  async updateMenuItem(itemId: string, dto: UpdateMenuItemDto) {
+    const existing = await this.prisma.menuItem.findUnique({ where: { id: itemId } });
+    if (!existing) throw new NotFoundException('Menu item not found.');
+
+    const nextPricePaise = dto.priceRupees !== undefined ? Math.round(dto.priceRupees * 100) : undefined;
+    return this.prisma.$transaction(async (transaction) => {
+      if (nextPricePaise !== undefined && nextPricePaise !== existing.currentPricePaise) {
+        await transaction.menuPriceHistory.create({
+          data: { menuItemId: itemId, pricePaise: nextPricePaise },
+        });
+      }
+      return transaction.menuItem.update({
+        where: { id: itemId },
+        data: {
+          ...(dto.categoryId !== undefined ? { categoryId: dto.categoryId } : {}),
+          ...(dto.name !== undefined ? { name: dto.name.trim() } : {}),
+          ...(dto.description !== undefined ? { description: dto.description.trim() || null } : {}),
+          ...(nextPricePaise !== undefined ? { currentPricePaise: nextPricePaise } : {}),
+          ...(dto.isAvailable !== undefined ? { isAvailable: dto.isAvailable } : {}),
+          ...(dto.dietaryTags !== undefined ? { dietaryTags: dto.dietaryTags } : {}),
+        },
+        include: { category: { select: { id: true, name: true } } },
+      });
+    });
+  }
+
+  async deleteMenuItem(itemId: string) {
+    const result = await this.prisma.menuItem.updateMany({
+      where: { id: itemId },
+      data: { isActive: false, isAvailable: false },
+    });
+    if (result.count === 0) throw new NotFoundException('Menu item not found.');
+    return { deleted: true };
   }
 
   async updateMenuAvailability(itemId: string, isAvailable: boolean) {
@@ -95,5 +184,57 @@ export class StaffService {
     });
     if (result.count === 0) throw new NotFoundException('Menu item not found.');
     return this.prisma.menuItem.findUnique({ where: { id: itemId } });
+  }
+
+  async markOrderPaid(orderId: string) {
+    const order = await this.prisma.order.findUnique({ where: { id: orderId } });
+    if (!order) throw new NotFoundException('Order not found.');
+    return this.prisma.order.update({
+      where: { id: orderId },
+      data: { paymentStatus: PaymentStatus.PAID },
+      include: { items: true, table: true, delivery: true },
+    });
+  }
+
+  listTables() {
+    return this.prisma.restaurantTable.findMany({
+      orderBy: { code: 'asc' },
+    });
+  }
+
+  async createTable(dto: CreateTableDto) {
+    const code = dto.code.trim().toUpperCase();
+    const existing = await this.prisma.restaurantTable.findUnique({ where: { code } });
+    if (existing) throw new ConflictException(`Table ${code} already exists.`);
+    return this.prisma.restaurantTable.create({
+      data: {
+        code,
+        displayName: dto.displayName?.trim() || code.replace(/^T/i, 'Table '),
+        capacity: dto.capacity ?? 4,
+      },
+    });
+  }
+
+  async updateTable(tableId: string, dto: UpdateTableDto) {
+    const existing = await this.prisma.restaurantTable.findUnique({ where: { id: tableId } });
+    if (!existing) throw new NotFoundException('Table not found.');
+    return this.prisma.restaurantTable.update({
+      where: { id: tableId },
+      data: {
+        ...(dto.displayName !== undefined ? { displayName: dto.displayName.trim() } : {}),
+        ...(dto.capacity !== undefined ? { capacity: dto.capacity } : {}),
+        ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
+      },
+    });
+  }
+
+  async deleteTable(tableId: string) {
+    const existing = await this.prisma.restaurantTable.findUnique({ where: { id: tableId } });
+    if (!existing) throw new NotFoundException('Table not found.');
+    await this.prisma.restaurantTable.update({
+      where: { id: tableId },
+      data: { isActive: false },
+    });
+    return { deleted: true };
   }
 }

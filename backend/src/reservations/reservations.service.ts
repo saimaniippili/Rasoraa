@@ -30,17 +30,17 @@ function getReservationDateTime(dateValue: string, timeSlot: string) {
 export class ReservationsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private async findAvailableTable(
+  private async getTablesWithStatus(
     database: Prisma.TransactionClient | PrismaService,
     startsAt: Date,
     guests: number,
   ) {
     const tables = await database.restaurantTable.findMany({
       where: { isActive: true, capacity: { gte: guests } },
-      orderBy: [{ capacity: 'asc' }, { code: 'asc' }],
+      orderBy: [{ code: 'asc' }],
       select: { id: true, code: true, displayName: true, capacity: true },
     });
-    if (tables.length === 0) return null;
+    if (tables.length === 0) return [];
 
     const busy = await database.reservation.findMany({
       where: {
@@ -54,20 +54,45 @@ export class ReservationsService {
       select: { tableId: true },
     });
     const busyIds = new Set(busy.map((reservation) => reservation.tableId));
-    return tables.find((table) => !busyIds.has(table.id)) ?? null;
+    return tables.map((table) => ({ ...table, isBooked: busyIds.has(table.id) }));
+  }
+
+  private async findAvailableTable(
+    database: Prisma.TransactionClient | PrismaService,
+    startsAt: Date,
+    guests: number,
+    preferredCode?: string,
+  ) {
+    const tables = await this.getTablesWithStatus(database, startsAt, guests);
+    if (preferredCode) {
+      const requested = tables.find(
+        (t) => t.code.toUpperCase() === preferredCode.trim().toUpperCase(),
+      );
+      if (!requested) {
+        throw new ConflictException(`Table ${preferredCode} is not available for ${guests} guests.`);
+      }
+      if (requested.isBooked) {
+        throw new ConflictException(`Table ${requested.code} is already booked for that time.`);
+      }
+      return requested;
+    }
+    return tables.find((table) => !table.isBooked) ?? null;
   }
 
   async checkAvailability(dateValue: string, timeSlot: string, guests: number) {
     const { startsAt } = getReservationDateTime(dateValue, timeSlot);
-    const table = await this.findAvailableTable(this.prisma, startsAt, guests);
-    return { available: Boolean(table) };
+    const tables = await this.getTablesWithStatus(this.prisma, startsAt, guests);
+    return {
+      available: tables.some((t) => !t.isBooked),
+      tables,
+    };
   }
 
   async create(dto: CreateReservationDto, userId?: string) {
     const { date, startsAt, dateKey } = getReservationDateTime(dto.date, dto.timeSlot);
     return this.prisma.$transaction(async (transaction) => {
       await transaction.$queryRawUnsafe('SELECT pg_advisory_xact_lock(hashtext($1))', dateKey);
-      const table = await this.findAvailableTable(transaction, startsAt, dto.guests);
+      const table = await this.findAvailableTable(transaction, startsAt, dto.guests, dto.tableCode);
       if (!table) {
         throw new ConflictException('That time is full. Please choose another time or party size.');
       }

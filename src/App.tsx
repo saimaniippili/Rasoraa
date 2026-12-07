@@ -28,7 +28,7 @@ const InnerPageLayout: React.FC = () => {
 };
 
 export const App: React.FC = () => {
-  const [showConstructionNotice, setShowConstructionNotice] = React.useState(() => !['/order', '/online-order', '/qr-codes', '/login', '/staff'].includes(window.location.pathname));
+  const [showConstructionNotice, setShowConstructionNotice] = React.useState(() => !['/order', '/online-order', '/qr-codes', '/login', '/staff', '/admin'].includes(window.location.pathname));
   const prefersReducedMotion = useReducedMotion();
 
   return (
@@ -41,6 +41,7 @@ export const App: React.FC = () => {
         <Route path="/online-order" element={<QRMenuOrderPage online />} />
         <Route path="/qr-codes" element={<TableQrCodesPage />} />
         <Route path="/staff" element={<StaffPage />} />
+        <Route path="/admin" element={<StaffPage />} />
 
         {/* 5-Step Dedicated Table Reservation Suite */}
         <Route path="/reservations" element={<ReservationsPage />} />

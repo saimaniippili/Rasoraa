@@ -24,6 +24,7 @@ import { GlassCoverFlow, CoverFlowItem } from './gallery/GlassCoverFlow';
 import { FloatingHeroShowcase } from './home/FloatingHeroShowcase';
 import { CulinaryTimeCapsule } from './philosophy/CulinaryTimeCapsule';
 import { MenuItem, OFFICIAL_DISHES } from '../data/menuData';
+import { apiRequest } from '../lib/api';
 
 /* â”€â”€â”€ Visual Chronicles (Gallery) â”€â”€â”€ */
 const GALLERY_ITEMS: CoverFlowItem[] = [
@@ -273,12 +274,35 @@ export const RasoraaExperience: React.FC = () => {
 
   // Dish Detail Lightbox Preview
   const [previewDish, setPreviewDish] = useState<MenuItem | null>(null);
+  const [bookedTableCode, setBookedTableCode] = useState<string>('');
+  const [bookingBusy, setBookingBusy] = useState(false);
+  const [bookingError, setBookingError] = useState('');
 
-  const handleBookingSubmit = (e: React.FormEvent) => {
+  const handleBookingSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (guestCount > 10) { updateGuestCount(10); return; }
-    if (!guestName.trim() || !guestPhone.trim()) return;
-    setIsBookingSuccess(true);
+    if (!guestName.trim() || !guestPhone.trim() || bookingBusy) return;
+    setBookingBusy(true);
+    setBookingError('');
+    try {
+      const result = await apiRequest<{ status: string; table?: { code: string } }>('/reservations', {
+        method: 'POST',
+        body: JSON.stringify({
+          customerName: guestName.trim(),
+          customerPhone: guestPhone.trim(),
+          date: selectedDate,
+          timeSlot: selectedTime,
+          guests: guestCount,
+          specialRequests: isJainDiet ? 'Strict Jain preparation (root-free)' : undefined,
+        }),
+      });
+      setBookedTableCode(result.table?.code || '');
+      setIsBookingSuccess(true);
+    } catch (error) {
+      setBookingError(error instanceof Error ? error.message : 'Could not complete table booking.');
+    } finally {
+      setBookingBusy(false);
+    }
   };
 
   return (
@@ -667,10 +691,10 @@ export const RasoraaExperience: React.FC = () => {
                       <Sparkles size={24} />
                     </div>
                     <h3 className="font-serif text-2xl text-white font-light">
-                      Reservation Confirmed
+                      {bookedTableCode ? `Table ${bookedTableCode} is Booked!` : 'Table Booked!'}
                     </h3>
                     <p className="text-[#E3DECA] text-xs sm:text-sm max-w-md mx-auto font-light leading-relaxed">
-                      Honored Patron <strong className="text-white">{guestName}</strong>, your sanctuary table for <strong className="text-white">{guestCount} Guests</strong> on <strong className="text-white">{formatSelectedDateHuman(selectedDate)} ({selectedTime})</strong> has been registered.
+                      Honored Patron <strong className="text-white">{guestName}</strong>, {bookedTableCode ? <><strong className="text-white">Table {bookedTableCode}</strong> is booked</> : 'your sanctuary table is booked'} for <strong className="text-white">{guestCount} Guests</strong> on <strong className="text-white">{formatSelectedDateHuman(selectedDate)} ({selectedTime})</strong>.
                     </p>
                     <div className="text-xs font-mono text-[#C5A880]">
                       Reservation received for {guestPhone}. Our restaurant team will welcome you.
@@ -678,6 +702,7 @@ export const RasoraaExperience: React.FC = () => {
                     <button
                       onClick={() => {
                         setIsBookingSuccess(false);
+                        setBookedTableCode('');
                         setGuestName('');
                         setGuestPhone('');
                       }}
@@ -688,6 +713,11 @@ export const RasoraaExperience: React.FC = () => {
                   </motion.div>
                 ) : (
                   <form onSubmit={handleBookingSubmit} className="space-y-4 sm:space-y-4.5">
+                    {bookingError && (
+                      <p role="alert" className="rounded-xl bg-red-950/70 border border-red-400/40 px-3.5 py-2.5 text-xs text-red-200">
+                        {bookingError}
+                      </p>
+                    )}
                     <h3 className="font-serif text-xl sm:text-2xl text-[#26352B] font-light pb-2 border-b border-[#d5c7a6]">
                       Sanctuary Table Suite
                     </h3>

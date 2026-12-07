@@ -10,6 +10,7 @@ export class CreateReservationDto {
   @Type(() => Number) @IsInt() @Min(1) @Max(10) guests!: number;
   @IsOptional() @IsString() occasion?: string;
   @IsOptional() @IsString() specialRequests?: string;
+  @IsOptional() @IsString() tableCode?: string;
 }
 
 export class ReservationAvailabilityQuery {
