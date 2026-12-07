@@ -1,4 +1,4 @@
-﻿import { IsNotEmpty, IsString, Matches } from 'class-validator';
+﻿import { IsNotEmpty, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 
 export class RequestOtpDto {
   @IsString()
@@ -11,4 +11,9 @@ export class VerifyOtpDto extends RequestOtpDto {
   @IsString()
   @Matches(/^\d{6}$/)
   code!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  name?: string;
 }

@@ -1,6 +1,6 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
-import { OrderChannel, OrderPaymentMethod, OrderStatus, Prisma } from '@prisma/client';
+import { OrderChannel, OrderPaymentMethod, OrderStatus, PaymentStatus, Prisma, UserRole } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateOrderDto } from './create-order.dto.js';
 
@@ -97,6 +97,54 @@ export class OrdersService {
       return transaction.order.findUniqueOrThrow({
         where: { id: order.id },
         include: { items: true, delivery: true },
+      });
+    });
+  }
+
+  async payOrder(orderId: string, userId: string, role: UserRole, method = 'UPI') {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      include: { items: true, table: true },
+    });
+    if (!order) throw new NotFoundException('Order not found.');
+    const isStaff = role === UserRole.STAFF || role === UserRole.ADMIN;
+    if (order.userId && order.userId !== userId && !isStaff) {
+      throw new ForbiddenException('You are not authorized to pay for this order.');
+    }
+    if (order.paymentStatus === PaymentStatus.PAID) {
+      return order;
+    }
+
+    const normalizedMethod = ['UPI', 'CARD', 'WALLET'].includes(method.toUpperCase())
+      ? method.toUpperCase()
+      : 'UPI';
+    const providerPaymentId = `PAY-${Date.now().toString(36).toUpperCase()}-${randomBytes(3).toString('hex').toUpperCase()}`;
+
+    return this.prisma.$transaction(async (transaction) => {
+      const payment = await transaction.payment.create({
+        data: {
+          orderId: order.id,
+          provider: normalizedMethod,
+          providerPaymentId,
+          status: PaymentStatus.PAID,
+          amountPaise: order.totalPaise,
+          currency: 'INR',
+        },
+      });
+      await transaction.paymentEvent.create({
+        data: {
+          paymentId: payment.id,
+          eventType: 'payment.captured',
+          payload: { method: normalizedMethod, paidAt: new Date().toISOString() },
+        },
+      });
+      return transaction.order.update({
+        where: { id: order.id },
+        data: {
+          paymentStatus: PaymentStatus.PAID,
+          paymentMethod: OrderPaymentMethod.ONLINE_GATEWAY,
+        },
+        include: { items: true, table: true, payments: true },
       });
     });
   }

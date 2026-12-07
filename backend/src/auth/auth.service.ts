@@ -84,7 +84,13 @@ export class AuthService {
       },
     });
     await this.deliverOtp(phone, code);
-    return { message: 'If this number can receive a code, an OTP has been sent.' };
+    const isLocalConsole =
+      this.config.get<string>('OTP_PROVIDER', 'console') === 'console' &&
+      this.config.get<string>('NODE_ENV') !== 'production';
+    return {
+      message: 'If this number can receive a code, an OTP has been sent.',
+      ...(isLocalConsole ? { devOtp: code } : {}),
+    };
   }
 
   async verifyOtp(dto: VerifyOtpDto) {
@@ -115,10 +121,11 @@ export class AuthService {
     if (consumed.count !== 1) throw new UnauthorizedException('The code was already used. Request a new code.');
 
     const role = this.roleFor(phone);
+    const trimmedName = dto.name?.trim();
     const user = await this.prisma.user.upsert({
       where: { phone },
-      create: { phone, role },
-      update: { role },
+      create: { phone, role, ...(trimmedName ? { name: trimmedName } : {}) },
+      update: { role, ...(trimmedName ? { name: trimmedName } : {}) },
       select: { id: true, name: true, phone: true, email: true, role: true },
     });
     const token = await this.jwt.signAsync({ sub: user.id, phone: user.phone, role: user.role });

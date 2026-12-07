@@ -1,14 +1,19 @@
 ﻿import React, { useState } from 'react';
 import { CheckCircle2, Phone } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { RESTAURANT_CONFIG } from '../config/restaurant.config';
 import { Button } from '../components/common/Button';
 import { apiRequest, formatRupees } from '../lib/api';
 
-type Customer = { id: string; phone: string; role: string };
+type Customer = { id: string; name?: string | null; phone: string; role: string };
 type OrderSummary = { id: string; orderNumber: string; status: string; totalPaise: number; createdAt: string; items: { itemName: string; quantity: number }[]; delivery?: { status: string; trackingCode?: string | null; estimatedAt?: string | null } | null };
 
 export const LoginPage: React.FC = () => {
+  const [searchParams] = useSearchParams();
+  const tableParam = searchParams.get('table')?.trim() ?? '';
+  const registeredTable = /^[A-Za-z0-9-]{1,16}$/.test(tableParam)
+    ? tableParam.toUpperCase()
+    : sessionStorage.getItem('rasoraa_table_code') || '';
   const [phoneNumber, setPhoneNumber] = useState('');
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
@@ -85,6 +90,13 @@ export const LoginPage: React.FC = () => {
               </div>
               <h1 className="font-serif text-2xl font-semibold text-[#26352b]">You’re signed in</h1>
               <p className="text-sm text-[#596258]">Signed in with {customer?.phone}. Your order history is private to this account.</p>
+              {registeredTable && (
+                <Link to={`/order?table=${encodeURIComponent(registeredTable)}`} className="block pt-2">
+                  <Button variant="primary" size="md" className="w-full bg-[#1b512d] font-semibold text-[#f8f3e5] hover:bg-[#143d22]">
+                    Order for Table {registeredTable}
+                  </Button>
+                </Link>
+              )}
               <Link to="/reservations" className="block pt-2">
                 <Button variant="primary" size="md" className="w-full bg-[#1b512d] font-semibold text-[#f8f3e5] hover:bg-[#143d22]">
                   Proceed to Table Booking
