@@ -142,7 +142,6 @@ export class OrdersService {
         where: { id: order.id },
         data: {
           paymentStatus: PaymentStatus.PAID,
-          paymentMethod: OrderPaymentMethod.ONLINE_GATEWAY,
         },
         include: { items: true, table: true, payments: true },
       });
