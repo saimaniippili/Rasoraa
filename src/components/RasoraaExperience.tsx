@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
+import { Navbar } from './common/Navbar';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowUpRight,
@@ -11,12 +12,11 @@ import {
   Instagram,
   MapPin,
   MessageCircle,
+  Navigation,
   Minus,
-  MoreVertical,
   Phone,
   Plus,
   Sparkles,
-  Users,
   X,
 } from 'lucide-react';
 import { RasoraaBook } from './menu/RasoraaBook';
@@ -25,7 +25,7 @@ import { FloatingHeroShowcase } from './home/FloatingHeroShowcase';
 import { CulinaryTimeCapsule } from './philosophy/CulinaryTimeCapsule';
 import { MenuItem, OFFICIAL_DISHES } from '../data/menuData';
 
-/* ─── Visual Chronicles (Gallery) ─── */
+/* â”€â”€â”€ Visual Chronicles (Gallery) â”€â”€â”€ */
 const GALLERY_ITEMS: CoverFlowItem[] = [
   {
     id: 'g1',
@@ -109,71 +109,19 @@ const GALLERY_ITEMS: CoverFlowItem[] = [
   },
 ];
 
-/* ─── Private Banquets & Gatherings ─── */
-const PRIVATE_EVENTS = [
-  {
-    id: 'e1',
-    title: 'The Sheesh Mahal Salon',
-    guests: '8 – 18 Guests',
-    subtitle: 'Private Dining Sanctuary',
-    desc: 'An intimate dining alcove inlaid with thousands of antique convex mirror rosettes, lit by Belgian crystal chandeliers for bespoke celebrations.',
-    features: ['Dedicated Royal Khansama', 'Hand-Hammered Silverware', 'Personal Sitar Acoustics'],
-  },
-  {
-    id: 'e2',
-    title: 'The Imperial Darbar Banquet',
-    guests: '40 – 120 Guests',
-    subtitle: 'Grand Receptions & Soirées',
-    desc: 'A magnificent heritage hall with arched Makrana marble columns, jasmine-scented courtyards, and a curated multi-course degustation feast.',
-    features: ['Curated 7-Course Degustation', 'Bespoke Floral Architecture', 'Sommelier Botanical Pairings'],
-  },
-  {
-    id: 'e3',
-    title: 'The Glasshouse Conservatory',
-    guests: '20 – 50 Guests',
-    subtitle: 'Al Fresco Starlight Banquets',
-    desc: 'Botanical garden pavilion under Delhi twilight skies, surrounded by night-blooming parijat trees and live brass tandoor pits.',
-    features: ['Live Clay Pit & Wok Theatres', 'Open Fireplace Ambiance', 'Strict Jain Feasts Tailored'],
-  },
-];
-
-/* ─── Dining Sanctuaries & Heritage Salons ─── */
+/* Active restaurant location shown beside the reservation form */
 const SANCTUARIES = [
   {
     id: 'heritage',
     name: 'The Heritage Town Flagship',
-    location: '39, Ambalathadayar Madam St, Heritage Town, Pondicherry',
-    hours: '11:30 AM – 11:30 PM Daily',
+    location: '39, Ambalathadayar Madam St, opposite YES BANK, Heritage Town, Puducherry, 605001',
+    mapEmbedUrl: 'https://www.google.com/maps?q=39%2C%20Ambalathadayar%20Madam%20St%2C%20opposite%20YES%20BANK%2C%20Heritage%20Town%2C%20Puducherry%2C%20605001&output=embed',
     phone: '+91 94845 94845',
-    desc: 'Grand heritage mansion blending French colonial archways with traditional courtyard dining, brass lanterns, and live tandoor and wok stations.',
-  },
-  {
-    id: 'courtyard',
-    name: 'The Chettinad-Awadh Courtyard',
-    location: 'Heritage Town, Central Atrium, Pondicherry',
-    hours: '12:00 PM – 11:00 PM',
-    phone: '+91 94845 94845',
-    desc: 'Open-air botanical salon under starry coastal skies, shaded by ancient teak pillars with evening sitar and flute acoustics.',
-  },
-  {
-    id: 'salon',
-    name: 'The Rajan R Private Dining Suite',
-    location: 'Heritage Town, First Floor Salon, Pondicherry',
-    hours: '1:00 PM – 11:30 PM (By Prior Decree)',
-    phone: '+91 99420 23456',
-    desc: 'Bespoke private dining suite curated by Founder & Managing Partner Rajan R for exclusive family celebrations and executive banquets.',
   },
 ] as const;
 
-type SanctuaryId = (typeof SANCTUARIES)[number]['id'];
-
-const BOOKING_FEES_PER_GUEST: Record<SanctuaryId, number> = {
-  heritage: 100,
-  courtyard: 150,
-  salon: 200,
-};
-
-/* ─── Subtle Floating Embers Canvas ─── */
+const BOOKING_FEES_PER_GUEST = { heritage: 100 };
+/* â”€â”€â”€ Subtle Floating Embers Canvas â”€â”€â”€ */
 const EmberCanvas: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -247,21 +195,19 @@ const EmberCanvas: React.FC = () => {
   );
 };
 
-/* ═════════════════════════════════════════════════════════════════════════════
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
    RASORAA — 5-STAR HAUTE GASTRONOMY EDITORIAL EXPERIENCE
-   ═════════════════════════════════════════════════════════════════════════════ */
+   â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 export const RasoraaExperience: React.FC = () => {
-  const [scrolled, setScrolled] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Reservation Form State
   const today = new Date();
   const todayISO = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 
-  const [selectedSanctuary, setSelectedSanctuary] = useState<SanctuaryId>('heritage');
+  const activeSanctuary = SANCTUARIES[0];
   const [guestCount, setGuestCount] = useState(2);
   const [guestCountInput, setGuestCountInput] = useState('2');
-  const bookingFeePerGuest = BOOKING_FEES_PER_GUEST[selectedSanctuary];
+  const bookingFeePerGuest = BOOKING_FEES_PER_GUEST.heritage;
   const totalBookingFee = bookingFeePerGuest * guestCount;
   const updateGuestCount = (count: number) => {
     setGuestCount(count);
@@ -328,28 +274,21 @@ export const RasoraaExperience: React.FC = () => {
   // Dish Detail Lightbox Preview
   const [previewDish, setPreviewDish] = useState<MenuItem | null>(null);
 
-  useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 40);
-    };
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
   const handleBookingSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (guestCount > 10) { updateGuestCount(10); return; }
     if (!guestName.trim() || !guestPhone.trim()) return;
     setIsBookingSuccess(true);
   };
 
   return (
-    <div className="min-h-screen bg-[#5D604D] text-[#FAF8F5] font-sans selection:bg-[#3B3E30] selection:text-white overflow-x-hidden relative">
-      {/* ─── Ambient Heritage Crest Watermark (Whole-Page Fixed Background Layer) ─── */}
+    <div className="rasoraa-experience min-h-screen bg-[#e4d9bc] text-[#26352B] font-sans selection:bg-[#1B512D] selection:text-white overflow-x-hidden relative">
+      {/* â”€â”€â”€ Ambient Heritage Crest Watermark (Whole-Page Fixed Background Layer) â”€â”€â”€ */}
       <div
         className="fixed inset-0 pointer-events-none z-[1] flex items-center justify-center overflow-hidden"
         aria-hidden="true"
       >
-        <div className="w-[500px] sm:w-[700px] lg:w-[920px] max-w-[85vw] aspect-[4/3] opacity-[0.045] filter blur-[0.2px] select-none mix-blend-screen transform-gpu">
+        <div className="w-[500px] sm:w-[700px] lg:w-[920px] max-w-[85vw] aspect-[4/3] opacity-[0.035] filter blur-[0.2px] select-none mix-blend-multiply transform-gpu">
           <picture>
             <source srcSet="/rr-watermark-2x.webp" type="image/webp" />
             <img
@@ -360,228 +299,14 @@ export const RasoraaExperience: React.FC = () => {
           </picture>
         </div>
       </div>
+      <Navbar />
 
-      {/* ─── 1. FIXED HAUTE GASTRONOMY NAVBAR ─── */}
-      <header
-        className={`sticky top-0 z-50 transition-all duration-500 ${
-          scrolled
-            ? 'bg-[#4E5140]/95 backdrop-blur-md border-b border-[#EDE8D4]/15 shadow-[0_15px_40px_rgba(0,0,0,0.45)]'
-            : 'bg-transparent border-b border-[#EDE8D4]/10'
-        }`}
-      >
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-2 sm:gap-4">
-          {/* Brand Logo & Editorial Wordmark */}
-          <a href="#hero" className="flex items-center gap-2.5 sm:gap-3 group shrink-0 min-w-0">
-            <img
-              src="/logo.png"
-              alt="RASORAA"
-              className="h-8 sm:h-10 w-auto object-contain filter drop-shadow-[0_2px_8px_rgba(27,81,45,0.4)] transition-transform duration-500 group-hover:scale-105"
-            />
-            <div className="flex flex-col">
-              <span className="font-serif text-lg sm:text-2xl font-light tracking-[0.2em] text-white transition-colors leading-none">
-                RASORAA
-              </span>
-              <span className="text-[7.5px] sm:text-[8.5px] font-sans font-medium tracking-[0.18em] sm:tracking-[0.22em] text-[#C5A880] uppercase mt-0.5 sm:mt-1 whitespace-nowrap">
-                Pure Veg &amp; Jain Haute Cuisine
-              </span>
-            </div>
-          </a>
 
-          {/* Clean 6-Link Editorial Navigation with zero line-wrapping */}
-          <nav className="hidden lg:flex items-center gap-5 xl:gap-7 2xl:gap-8 text-[11.5px] font-sans tracking-[0.16em] uppercase text-neutral-300 font-light shrink-0">
-            <a href="#hero" className="hover:text-[#C5A880] transition-colors py-1 relative group whitespace-nowrap">
-              <span>Home</span>
-              <span className="absolute bottom-0 left-0 w-0 h-[1px] bg-[#C5A880] transition-all duration-300 group-hover:w-full" />
-            </a>
-            <a href="#about" className="hover:text-[#C5A880] transition-colors py-1 relative group whitespace-nowrap">
-              <span>About Us</span>
-              <span className="absolute bottom-0 left-0 w-0 h-[1px] bg-[#C5A880] transition-all duration-300 group-hover:w-full" />
-            </a>
-            <a href="#menu" className="hover:text-[#C5A880] transition-colors py-1 relative group whitespace-nowrap">
-              <span>Menu</span>
-              <span className="absolute bottom-0 left-0 w-0 h-[1px] bg-[#C5A880] transition-all duration-300 group-hover:w-full" />
-            </a>
-            <a href="#gallery" className="hover:text-[#C5A880] transition-colors py-1 relative group whitespace-nowrap">
-              <span>Gallery</span>
-              <span className="absolute bottom-0 left-0 w-0 h-[1px] bg-[#C5A880] transition-all duration-300 group-hover:w-full" />
-            </a>
-            <a href="#events" className="hover:text-[#C5A880] transition-colors py-1 relative group whitespace-nowrap">
-              <span>Events</span>
-              <span className="absolute bottom-0 left-0 w-0 h-[1px] bg-[#C5A880] transition-all duration-300 group-hover:w-full" />
-            </a>
-            <a href="#contact" className="hover:text-[#C5A880] transition-colors py-1 relative group whitespace-nowrap">
-              <span>Contact</span>
-              <span className="absolute bottom-0 left-0 w-0 h-[1px] bg-[#C5A880] transition-all duration-300 group-hover:w-full" />
-            </a>
-          </nav>
 
-          {/* Right Action Bar */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <a
-              href="tel:+919484594845"
-              className="hidden xl:inline-flex items-center gap-1.5 text-xs font-mono text-neutral-300 hover:text-white px-3.5 py-2 rounded-full border border-white/10 hover:border-[#C5A880]/50 transition-colors bg-white/[0.03] whitespace-nowrap shrink-0"
-            >
-              <Phone size={11} className="text-[#C5A880]" />
-              <span>+91 94845 94845</span>
-            </a>
-
-            {/* Book Table Button - visible on tablet and desktop, compact on mobile */}
-            <a
-              href="#reserve"
-              className="hidden sm:inline-flex px-4 sm:px-5 py-2 rounded-full border border-[#EDE8D4]/60 bg-gradient-to-r from-[#444738] via-[#3A3D30] to-[#444738] hover:border-[#EDE8D4] text-[#FAF8F5] hover:text-white text-xs font-medium tracking-[0.16em] uppercase transition-all duration-300 shadow-[0_4px_18px_rgba(0,0,0,0.3)] hover:shadow-[0_0_22px_rgba(237,232,212,0.25)] hover:-translate-y-0.5 whitespace-nowrap shrink-0 items-center gap-2"
-            >
-              <Calendar size={12} className="text-[#EDE8D4]" />
-              <span>Book Table</span>
-            </a>
-
-            {/* Luxury 3-Dots Dropdown Trigger for Mobile & Tablet */}
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className={`lg:hidden w-9 h-9 sm:w-10 sm:h-10 rounded-full border transition-all duration-300 flex items-center justify-center shrink-0 active:scale-95 ${
-                mobileMenuOpen
-                  ? 'border-[#EDE8D4] bg-[#444738] text-[#EDE8D4] shadow-[0_0_15px_rgba(237,232,212,0.3)]'
-                  : 'border-[#EDE8D4]/40 bg-[#4A4D3D]/90 hover:border-[#EDE8D4] text-[#EDE8D4] hover:text-white shadow-[0_2px_10px_rgba(0,0,0,0.35)]'
-              }`}
-              aria-label="Navigation Menu"
-              title="Navigation Menu"
-            >
-              {mobileMenuOpen ? (
-                <X size={18} className="text-[#EDE8D4]" />
-              ) : (
-                <MoreVertical size={18} className="text-[#EDE8D4]" />
-              )}
-            </button>
-          </div>
-        </div>
-
-        {/* Mobile Navigation Dropdown Menu */}
-        <AnimatePresence>
-          {mobileMenuOpen && (
-            <motion.div
-              initial={{ opacity: 0, height: 0, y: -10 }}
-              animate={{ opacity: 1, height: 'auto', y: 0 }}
-              exit={{ opacity: 0, height: 0, y: -10 }}
-              transition={{ duration: 0.28, ease: 'easeInOut' }}
-              className="lg:hidden border-b border-[#EDE8D4]/20 bg-[#4A4D3D]/98 px-5 py-6 overflow-hidden backdrop-blur-2xl shadow-[0_25px_60px_rgba(0,0,0,0.55)]"
-            >
-              {/* Header Label inside Dropdown */}
-              <div className="flex items-center justify-between pb-3 mb-3 border-b border-white/10">
-                <div className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#C5A880]" />
-                  <span className="text-[10px] uppercase tracking-[0.25em] font-sans text-[#C5A880] font-medium">
-                    The Imperial Navigation
-                  </span>
-                </div>
-                <span className="text-[9px] uppercase tracking-[0.2em] font-mono text-neutral-400">
-                  Heritage Town
-                </span>
-              </div>
-
-              {/* Navigation Links Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs font-sans tracking-[0.18em] uppercase">
-                <a
-                  href="#hero"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="py-2.5 px-3 rounded-lg border border-transparent hover:border-[#C5A880]/30 hover:bg-white/[0.03] flex items-center justify-between text-neutral-200 hover:text-[#C5A880] transition-colors group"
-                >
-                  <span className="font-light">Home</span>
-                  <ArrowUpRight size={14} className="text-[#C5A880] opacity-60 group-hover:opacity-100 transition-opacity" />
-                </a>
-
-                <a
-                  href="#about"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="py-2.5 px-3 rounded-lg border border-transparent hover:border-[#C5A880]/30 hover:bg-white/[0.03] flex items-center justify-between text-neutral-200 hover:text-[#C5A880] transition-colors group"
-                >
-                  <span className="font-light">About Us</span>
-                  <ArrowUpRight size={14} className="text-[#C5A880] opacity-60 group-hover:opacity-100 transition-opacity" />
-                </a>
-
-                <a
-                  href="#menu"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="py-2.5 px-3 rounded-lg border border-transparent hover:border-[#C5A880]/30 hover:bg-white/[0.03] flex items-center justify-between text-neutral-200 hover:text-[#C5A880] transition-colors group"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="font-light">Dining Folio (Menu)</span>
-                    <span className="text-[8px] px-1.5 py-0.5 rounded-full bg-[#C5A880]/15 text-[#C5A880] border border-[#C5A880]/30">3D</span>
-                  </div>
-                  <ArrowUpRight size={14} className="text-[#C5A880] opacity-60 group-hover:opacity-100 transition-opacity" />
-                </a>
-
-                <a
-                  href="#gallery"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="py-2.5 px-3 rounded-lg border border-transparent hover:border-[#C5A880]/30 hover:bg-white/[0.03] flex items-center justify-between text-neutral-200 hover:text-[#C5A880] transition-colors group"
-                >
-                  <span className="font-light">Visual Chronicles (Gallery)</span>
-                  <ArrowUpRight size={14} className="text-[#C5A880] opacity-60 group-hover:opacity-100 transition-opacity" />
-                </a>
-
-                <a
-                  href="#events"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="py-2.5 px-3 rounded-lg border border-transparent hover:border-[#C5A880]/30 hover:bg-white/[0.03] flex items-center justify-between text-neutral-200 hover:text-[#C5A880] transition-colors group"
-                >
-                  <span className="font-light">Private Events &amp; Salons</span>
-                  <ArrowUpRight size={14} className="text-[#C5A880] opacity-60 group-hover:opacity-100 transition-opacity" />
-                </a>
-
-                <a
-                  href="#contact"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="py-2.5 px-3 rounded-lg border border-transparent hover:border-[#C5A880]/30 hover:bg-white/[0.03] flex items-center justify-between text-neutral-200 hover:text-[#C5A880] transition-colors group"
-                >
-                  <span className="font-light">Contact &amp; Location</span>
-                  <ArrowUpRight size={14} className="text-[#C5A880] opacity-60 group-hover:opacity-100 transition-opacity" />
-                </a>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="pt-4 mt-3 border-t border-white/10 flex flex-col gap-3">
-                <a
-                  href="#reserve"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="w-full py-3 rounded-full border border-[#C5A880]/60 bg-gradient-to-r from-[#1B512D] via-[#0F2F1A] to-[#1B512D] text-[#FBF9F5] text-center text-xs tracking-[0.2em] uppercase font-medium flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(27,81,45,0.4)]"
-                >
-                  <Calendar size={13} className="text-[#C5A880]" />
-                  <span>Reserve Table</span>
-                </a>
-
-                <div className="flex items-center justify-between pt-1 text-xs">
-                  <a
-                    href="tel:+919484594845"
-                    className="inline-flex items-center gap-1.5 text-neutral-300 hover:text-[#C5A880] font-mono text-[11px]"
-                  >
-                    <Phone size={12} className="text-[#C5A880]" />
-                    <span>+91 94845 94845</span>
-                  </a>
-
-                  <div className="flex items-center gap-4 text-neutral-400">
-                    <a
-                      href="https://wa.me/919484594845"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[11px] text-[#25D366] hover:underline"
-                    >
-                      <MessageCircle size={14} />
-                      <span>WhatsApp</span>
-                    </a>
-                    <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="hover:text-white">
-                      <Instagram size={15} />
-                    </a>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </header>
-
-      {/* ─── 2. ACT I: CINEMATIC EDITORIAL HERO ─── */}
+      {/* â”€â”€â”€ 2. ACT I: CINEMATIC EDITORIAL HERO â”€â”€â”€ */}
       <section
         id="hero"
-        className="relative min-h-[92vh] flex items-center justify-center pt-10 pb-20 overflow-hidden"
+        className="relative isolate z-0 min-h-[92vh] flex items-center justify-center pt-24 pb-20 overflow-hidden"
       >
         <EmberCanvas />
 
@@ -598,19 +323,19 @@ export const RasoraaExperience: React.FC = () => {
               </div>
 
               <div className="space-y-4">
-                <p className="font-serif italic text-2xl sm:text-3xl text-[#E8E4DA] font-light tracking-wide">
+                <p className="font-serif italic text-2xl sm:text-3xl text-[#4B5145] font-light tracking-wide">
                   Where Ancient Living Fire Meets
                 </p>
-                <h1 className="font-serif text-3.5xl sm:text-6xl xl:text-7xl font-light tracking-tight text-white leading-[1.08] break-words">
+                <h1 className="font-serif text-3.5xl sm:text-6xl xl:text-7xl font-light tracking-tight text-[#26352B] leading-[1.08] break-words">
                   Vegetarian Craft,{' '}
                   <br className="hidden sm:block" />
-                  <span className="italic font-serif font-light text-transparent bg-clip-text bg-gradient-to-r from-[#FAF8F5] via-[#E8E4DA] to-[#C5A880]">
+                  <span className="italic font-serif font-light text-transparent bg-clip-text bg-gradient-to-r from-[#26352B] via-[#425245] to-[#8E6C3C]">
                     Elevated to Royalty.
                   </span>
                 </h1>
               </div>
 
-              <p className="text-neutral-300 text-sm sm:text-base lg:text-lg max-w-xl font-light leading-relaxed mx-auto lg:mx-0">
+              <p className="text-[#50554A] text-sm sm:text-base lg:text-lg max-w-xl font-light leading-relaxed mx-auto lg:mx-0">
                 Century-old Awadhi earthenware handis simmered over sal wood embers, 400°C clay tandoors, and whisper-thin wok hei — united under an uncompromising 100% Shuddh Shakahari &amp; Jain decree.
               </p>
 
@@ -626,7 +351,7 @@ export const RasoraaExperience: React.FC = () => {
 
                 <a
                   href="#menu"
-                  className="px-6 sm:px-8 py-3.5 sm:py-4 rounded-full border border-[#EDE8D4]/30 hover:border-[#EDE8D4] text-[#EDE8D4] hover:text-white font-light text-xs tracking-[0.16em] uppercase transition-all duration-300 hover:bg-white/[0.06] inline-flex items-center gap-2"
+                  className="px-6 sm:px-8 py-3.5 sm:py-4 rounded-full border border-black/20 hover:border-[#8E6C3C] text-[#41483D] hover:text-[#26352B] font-light text-xs tracking-[0.16em] uppercase transition-all duration-300 hover:bg-black/[0.04] inline-flex items-center gap-2"
                 >
                   <span>Explore The Carte</span>
                   <ArrowUpRight size={14} className="text-[#EDE8D4]" />
@@ -634,22 +359,22 @@ export const RasoraaExperience: React.FC = () => {
               </div>
 
               {/* Quiet Architectural Trust Metrics */}
-              <div className="pt-6 sm:pt-8 border-t border-[#EDE8D4]/15 grid grid-cols-3 gap-2 sm:gap-6 text-center sm:text-left">
+              <div className="pt-6 sm:pt-8 border-t border-black/[0.12] grid grid-cols-3 gap-2 sm:gap-6 text-center sm:text-left">
                 <div>
-                  <span className="block font-serif text-xl sm:text-2xl text-white font-light">100%</span>
-                  <span className="text-[9.5px] sm:text-[11px] font-sans uppercase tracking-[0.12em] sm:tracking-[0.2em] text-[#EDE8D4] block font-medium">
+                  <span className="block font-serif text-xl sm:text-2xl text-[#26352B] font-light">100%</span>
+                  <span className="text-[9.5px] sm:text-[11px] font-sans uppercase tracking-[0.12em] sm:tracking-[0.2em] text-[#2E8B4E] block font-medium">
                     Pure Shakahari
                   </span>
                 </div>
                 <div>
-                  <span className="block font-serif text-xl sm:text-2xl text-white font-light">Strict</span>
-                  <span className="text-[9.5px] sm:text-[11px] font-sans uppercase tracking-[0.12em] sm:tracking-[0.2em] text-[#E3D2AC] block">
+                  <span className="block font-serif text-xl sm:text-2xl text-[#26352B] font-light">Strict</span>
+                  <span className="text-[9.5px] sm:text-[11px] font-sans uppercase tracking-[0.12em] sm:tracking-[0.2em] text-[#72592F] block">
                     Jain Certified
                   </span>
                 </div>
                 <div>
-                  <span className="block font-serif text-xl sm:text-2xl text-white font-light truncate">Heritage</span>
-                  <span className="text-[9.5px] sm:text-[11px] font-sans uppercase tracking-[0.12em] sm:tracking-[0.2em] text-[#E3DECA] block truncate">
+                  <span className="block font-serif text-xl sm:text-2xl text-[#26352B] font-light truncate">Heritage</span>
+                  <span className="text-[9.5px] sm:text-[11px] font-sans uppercase tracking-[0.12em] sm:tracking-[0.2em] text-[#596052] block truncate">
                     Pondicherry
                   </span>
                 </div>
@@ -664,8 +389,8 @@ export const RasoraaExperience: React.FC = () => {
         </div>
       </section>
 
-      {/* ─── 3. CONTINUOUS WHISPERING GOLD MARQUEE ─── */}
-      <div className="border-y border-[#EDE8D4]/20 bg-[#4A4D3D] py-3.5 overflow-hidden text-[#EDE8D4] select-none relative z-20">
+      {/* â”€â”€â”€ 3. CONTINUOUS WHISPERING GOLD MARQUEE â”€â”€â”€ */}
+      <div className="border-y border-[#C5A880]/20 bg-[#050906] py-3.5 overflow-hidden text-[#E8E4DA] select-none relative">
         <div className="animate-marquee-infinite">
           <div className="flex items-center space-x-12 shrink-0 pr-12 text-xs sm:text-[13px] tracking-[0.28em] uppercase font-sans">
             <span className="text-white font-light">AWADHI DUM HANDIS</span>
@@ -703,8 +428,8 @@ export const RasoraaExperience: React.FC = () => {
         </div>
       </div>
 
-      {/* ─── 4. ACT II: THE PHILOSOPHY & HERITAGE (#about) ─── */}
-      <section id="about" className="py-28 relative bg-[#5D604D] border-b border-[#EDE8D4]/15">
+      {/* â”€â”€â”€ 4. ACT II: THE PHILOSOPHY & HERITAGE (#about) â”€â”€â”€ */}
+      <section id="about" className="py-28 relative bg-[#070C09] border-b border-white/[0.06]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid lg:grid-cols-12 gap-16 items-center">
             {/* Story & Manifesto */}
@@ -719,8 +444,8 @@ export const RasoraaExperience: React.FC = () => {
                 <span className="italic text-[#EDE8D4]">Mastery Forged in Fire.</span>
               </h2>
 
-              <p className="font-serif italic text-[14.5px] sm:text-base text-[#EDE8D4] font-light border-l border-[#EDE8D4]/40 pl-4 sm:pl-5 leading-relaxed">
-                “अन्नं परब्रह्म स्वरूपम् — Food is sacred divine consciousness. In our hearths, every handi is sealed with Vedic reverence, sal wood embers, and pure Gir cow bilona.”
+              <p className="font-serif italic text-[14.5px] sm:text-base text-[#C5A880] font-light border-l border-[#C5A880]/40 pl-4 sm:pl-5 leading-relaxed">
+                “Food is sacred. In our kitchens, every handi is prepared with care over sal wood embers, using pure Gir cow bilona ghee.”
               </p>
 
               <div className="space-y-3 text-[#FAF8F5] font-light leading-relaxed text-[13px] sm:text-sm">
@@ -761,8 +486,8 @@ export const RasoraaExperience: React.FC = () => {
         </div>
       </section>
 
-      {/* ─── 5. ACT III: THE IMPERIAL CARTE & INTERACTIVE MENU BOOK (#menu) ─── */}
-      <section id="menu" className="py-24 sm:py-32 relative bg-[#5D604D] overflow-hidden">
+      {/* â”€â”€â”€ 5. ACT III: THE IMPERIAL CARTE & INTERACTIVE MENU BOOK (#menu) â”€â”€â”€ */}
+      <section id="menu" className="scroll-mt-20 py-24 sm:py-32 relative bg-[#070B08] overflow-hidden">
         {/* Subtle Ambient Glow */}
         <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[500px] bg-[#444738]/40 blur-[150px] pointer-events-none rounded-full" />
 
@@ -807,8 +532,8 @@ export const RasoraaExperience: React.FC = () => {
         </div>
       </section>
 
-      {/* ─── 6. ACT IV: VISUAL CHRONICLES (#gallery) ─── */}
-      <section id="gallery" className="py-24 sm:py-28 relative bg-[#5D604D] overflow-hidden">
+      {/* â”€â”€â”€ 6. ACT IV: VISUAL CHRONICLES (#gallery) â”€â”€â”€ */}
+      <section id="gallery" className="py-24 sm:py-28 relative bg-[#070B08] overflow-hidden">
         {/* Soft atmospheric radial vignette matching the page */}
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[850px] h-[550px] bg-[#444738]/40 blur-[160px] pointer-events-none rounded-full" />
 
@@ -817,7 +542,7 @@ export const RasoraaExperience: React.FC = () => {
             <span className="text-[#EDE8D4] text-xs font-sans tracking-[0.28em] uppercase">
               03 / Visual Chronicles
             </span>
-            <h2 className="font-serif text-4xl sm:text-6xl font-light text-[#FAF8F5]">
+            <h2 className="font-serif text-4xl sm:text-6xl font-light text-[#26352B]">
               The Alchemy of Living Fire
             </h2>
             <p className="text-[#E3DECA] text-sm sm:text-base font-light leading-relaxed">
@@ -856,77 +581,12 @@ export const RasoraaExperience: React.FC = () => {
           </div>
         </div>
       </section>
-
-      {/* ─── 7. ACT V: ROYAL BANQUETS & PRIVATE EVENTS (#events) ─── */}
-      <section id="events" className="py-28 relative bg-[#555846] border-y border-[#EDE8D4]/15">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-16 space-y-4">
-            <span className="text-[#EDE8D4] text-xs font-sans tracking-[0.28em] uppercase">
-              04 / Royal Banquets &amp; Gatherings
-            </span>
-            <h2 className="font-serif text-4xl sm:text-6xl font-light text-white">
-              Private Dining Salons
-            </h2>
-            <p className="text-[#E3DECA] text-sm sm:text-base font-light leading-relaxed">
-              Bespoke multi-course pure vegetarian galas served in hand-hammered silverware under crystal chandeliers.
-            </p>
-          </div>
-
-          <div className="grid lg:grid-cols-3 gap-8">
-            {PRIVATE_EVENTS.map((salon) => (
-              <div
-                key={salon.id}
-                className="p-8 sm:p-10 rounded-3xl bg-gradient-to-b from-[#4B4E3E] to-[#3E4133] border border-[#EDE8D4]/25 text-left space-y-6 shadow-2xl flex flex-col justify-between"
-              >
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between pb-3 border-b border-[#EDE8D4]/15">
-                    <span className="text-xs font-sans text-[#EDE8D4] tracking-[0.2em] uppercase">
-                      {salon.subtitle}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 text-xs font-mono text-[#E3DECA]">
-                      <Users size={12} className="text-[#EDE8D4]" />
-                      {salon.guests}
-                    </span>
-                  </div>
-
-                  <h3 className="font-serif text-2xl sm:text-3xl text-white font-light">
-                    {salon.title}
-                  </h3>
-
-                  <p className="text-[#E3DECA] text-xs sm:text-sm font-light leading-relaxed">
-                    {salon.desc}
-                  </p>
-
-                  <ul className="space-y-2 pt-2 text-xs font-light text-[#EDE8D4]/85">
-                    {salon.features.map((feat) => (
-                      <li key={feat} className="flex items-center gap-2">
-                        <Check size={12} className="text-[#EDE8D4] shrink-0" />
-                        <span>{feat}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="pt-6 border-t border-[#EDE8D4]/15">
-                  <a
-                    href="#reserve"
-                    className="w-full py-3 rounded-full border border-[#EDE8D4]/55 hover:border-[#EDE8D4] text-center text-xs font-sans tracking-[0.2em] uppercase text-[#FAF8F5] hover:bg-[#EDE8D4]/10 transition-colors block"
-                  >
-                    Inquire For Salon
-                  </a>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ─── 8. ACT VI: SANCTUARIES & RESERVATION SUITE (#contact & #reserve) ─── */}
-      <section id="contact" className="py-20 sm:py-24 relative bg-[#5D604D] border-b border-[#EDE8D4]/15">
+      {/* â”€â”€â”€ 8. ACT VI: SANCTUARIES & RESERVATION SUITE (#contact & #reserve) â”€â”€â”€ */}
+      <section id="contact" className="scroll-mt-24 py-20 sm:py-24 relative bg-[#070B08] border-b border-white/[0.06]">
         <div id="reserve" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-12 space-y-3">
-            <span className="text-[#EDE8D4] text-xs font-sans tracking-[0.28em] uppercase">
-              05 / Sanctuaries &amp; Concierge
+            <span className="text-[#C5A880] text-xs font-sans tracking-[0.28em] uppercase">
+              04 / Sanctuaries &amp; Concierge
             </span>
             <h2 className="font-serif text-3xl sm:text-5xl font-light text-white">
               Reserve Your Table
@@ -937,65 +597,63 @@ export const RasoraaExperience: React.FC = () => {
           </div>
 
           <div className="grid lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-            {/* Left: Sanctuary Details */}
+            {/* Left: Active Location beside the reservation form */}
             <div className="lg:col-span-5 space-y-5">
-              <h3 className="font-serif text-xl sm:text-2xl text-white font-light pb-2 border-b border-[#EDE8D4]/15">
-                Pondicherry Sanctuaries &amp; Salons
-              </h3>
-
-              <div className="space-y-3.5">
-                {SANCTUARIES.map((s) => (
-                  <div
-                    key={s.id}
-                    onClick={() => setSelectedSanctuary(s.id)}
-                    className={`p-4 sm:p-4.5 rounded-xl border text-left cursor-pointer transition-all duration-300 ${
-                      selectedSanctuary === s.id
-                        ? 'bg-[#3E4132] border-[#EDE8D4] shadow-[0_0_20px_rgba(40,43,32,0.45)]'
-                        : 'bg-[#4E5140]/70 border-[#EDE8D4]/15 hover:border-[#EDE8D4]/35'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between pb-1">
-                      <span className="font-serif text-base sm:text-lg text-white font-light">
-                        {s.name}
-                      </span>
-                      <span className="text-xs font-mono text-[#EDE8D4]">{s.phone}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5 text-xs font-sans text-[#E3DECA] pt-0.5">
-                      <MapPin size={12} className="text-[#EDE8D4] shrink-0" />
-                      <span>{s.location}</span>
-                    </div>
-                    <p className="text-xs text-[#E3DECA]/90 font-light pt-1.5 leading-relaxed">
-                      {s.desc}
-                    </p>
-                    <p className="text-xs font-mono text-[#C5A880] pt-2">
-                      ₹{BOOKING_FEES_PER_GUEST[s.id]} per guest
-                    </p>
+              <div className="rounded-3xl border border-[#d5c7a6] bg-[#f8f3e5] p-5 shadow-lg sm:p-6">
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#087c5b]">Active Location</span>
+                    <h3 className="mt-1 font-serif text-2xl font-medium leading-tight text-[#26352b]">{activeSanctuary.name}</h3>
                   </div>
-                ))}
+                  <a
+                    href={activeSanctuary.mapEmbedUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex shrink-0 items-center gap-1.5 text-xs font-bold text-[#087c5b] hover:text-[#1B512D]"
+                  >
+                    Google Maps <Navigation size={14} />
+                  </a>
+                </div>
+
+                <div className="h-64 overflow-hidden rounded-2xl border border-[#d5c7a6] bg-[#e9dfc7] sm:h-72">
+                  <iframe
+                    src={activeSanctuary.mapEmbedUrl}
+                    title={`${activeSanctuary.name} map`}
+                    className="h-full w-full border-0"
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                  />
+                </div>
+
+                <div className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-[#465347]">
+                  <MapPin size={15} className="mt-0.5 shrink-0 text-[#087c5b]" />
+                  <span>{activeSanctuary.location}</span>
+                </div>
+                <a href={`tel:${activeSanctuary.phone.replace(/\s/g, '')}`} className="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-[#087c5b] hover:underline">
+                  <Phone size={14} /> {activeSanctuary.phone}
+                </a>
+                <div className="mt-4 grid grid-cols-2 gap-3 border-t border-[#e0d4b8] pt-4 text-[11px]">
+                  <div className="rounded-xl border border-[#d5c7a6] bg-[#e9dfc7] p-3">
+                    <span className="block text-[#596258]">Lunch Hours</span>
+                    <strong className="mt-1 block text-[#26352b]">12:00 PM – 3:30 PM</strong>
+                  </div>
+                  <div className="rounded-xl border border-[#d5c7a6] bg-[#e9dfc7] p-3">
+                    <span className="block text-[#596258]">Dinner Hours</span>
+                    <strong className="mt-1 block text-[#26352b]">6:00 PM – 11:30 PM</strong>
+                  </div>
+                </div>
               </div>
 
-              {/* Instant WhatsApp Concierge Banner */}
-              <div className="p-4 rounded-xl bg-[#484B3B] border border-[#25D366]/50 flex items-center justify-between gap-4">
+              <div className="flex items-center justify-between gap-4 rounded-xl border border-[#25D366]/40 bg-[#f3ecd9] p-4">
                 <div>
-                  <span className="block text-xs font-sans text-[#4ADE80] font-medium tracking-wider uppercase">
-                    Direct VIP Concierge
-                  </span>
-                  <span className="text-[11px] sm:text-xs text-[#E3DECA] font-light">
-                    Private salon bookings &amp; special Jain dietary inquiries
-                  </span>
+                  <span className="block text-xs font-medium uppercase tracking-wider text-[#087c5b]">Direct VIP Concierge</span>
+                  <span className="text-[11px] text-[#465347]">Reservation requests &amp; special Jain dietary inquiries</span>
                 </div>
-                <a
-                  href="https://wa.me/919484594845"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3.5 py-1.5 rounded-full bg-[#25D366] hover:bg-[#1EBE5D] text-black font-semibold text-xs tracking-wider uppercase transition-colors shrink-0 inline-flex items-center gap-1.5"
-                >
-                  <MessageCircle size={13} />
-                  <span>Chat</span>
+                <a href="https://wa.me/919484594845" target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#25D366] px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-black transition-colors hover:bg-[#1EBE5D]">
+                  <MessageCircle size={13} /> Chat
                 </a>
               </div>
             </div>
-
             {/* Right: Bespoke Reservation Form */}
             <div className="lg:col-span-7">
               <div className="p-5 sm:p-7 rounded-2xl bg-gradient-to-b from-[#4B4E3E] to-[#3E4133] border border-[#EDE8D4]/30 shadow-2xl text-left">
@@ -1014,8 +672,8 @@ export const RasoraaExperience: React.FC = () => {
                     <p className="text-[#E3DECA] text-xs sm:text-sm max-w-md mx-auto font-light leading-relaxed">
                       Honored Patron <strong className="text-white">{guestName}</strong>, your sanctuary table for <strong className="text-white">{guestCount} Guests</strong> on <strong className="text-white">{formatSelectedDateHuman(selectedDate)} ({selectedTime})</strong> has been registered.
                     </p>
-                    <div className="text-xs font-mono text-[#EDE8D4]">
-                      Confirmation dispatched to {guestPhone}. Our Chief Maître d' will greet you.
+                    <div className="text-xs font-mono text-[#C5A880]">
+                      Reservation received for {guestPhone}. Our restaurant team will welcome you.
                     </div>
                     <button
                       onClick={() => {
@@ -1030,36 +688,41 @@ export const RasoraaExperience: React.FC = () => {
                   </motion.div>
                 ) : (
                   <form onSubmit={handleBookingSubmit} className="space-y-4 sm:space-y-4.5">
-                    <h3 className="font-serif text-xl sm:text-2xl text-white font-light pb-2 border-b border-white/10">
+                    <h3 className="font-serif text-xl sm:text-2xl text-[#26352B] font-light pb-2 border-b border-[#d5c7a6]">
                       Sanctuary Table Suite
                     </h3>
 
                     {/* Guest Count Selector */}
                     <div>
-                      <label className="block text-[10.5px] font-sans text-neutral-400 uppercase tracking-widest mb-1.5">
+                      <label className="block text-[10.5px] font-sans text-[#465347] uppercase tracking-widest mb-1.5">
                         Party Size
                       </label>
                       <div className="flex items-center gap-3">
                         <button
                           type="button"
                           onClick={() => updateGuestCount(Math.max(1, guestCount - 1))}
-                          className="w-8 h-8 rounded-full border border-white/20 flex items-center justify-center text-white hover:border-[#C5A880] transition-colors"
+                          className="w-8 h-8 rounded-full border border-[#d5c7a6] flex items-center justify-center text-[#26352B] hover:border-[#C5A880] transition-colors"
                         >
                           <Minus size={13} />
                         </button>
-                        <div className="font-serif text-xl text-white font-light w-16 text-center">
+                        <div className="font-serif text-xl text-[#26352B] font-light w-16 text-center">
                           <input
                             type="text"
                             inputMode="numeric"
                             pattern="[0-9]*"
+                            maxLength={2}
                             value={guestCountInput}
                             aria-label="Number of guests"
                             onChange={(e) => {
                               const value = e.currentTarget.value;
                               if (/^\d{0,2}$/.test(value)) {
-                                setGuestCountInput(value);
                                 const count = Number(value);
-                                if (count >= 1 && count <= 16) {
+                                if (count > 10) {
+                                  updateGuestCount(10);
+                                  return;
+                                }
+                                setGuestCountInput(value);
+                                if (count >= 1) {
                                   setGuestCount(count);
                                 }
                               }
@@ -1071,14 +734,14 @@ export const RasoraaExperience: React.FC = () => {
                         </div>
                         <button
                           type="button"
-                          onClick={() => updateGuestCount(Math.min(16, guestCount + 1))}
-                          className="w-8 h-8 rounded-full border border-white/20 flex items-center justify-center text-white hover:border-[#C5A880] transition-colors"
+                          onClick={() => updateGuestCount(Math.min(10, guestCount + 1))}
+                          className="w-8 h-8 rounded-full border border-[#d5c7a6] flex items-center justify-center text-[#26352B] hover:border-[#C5A880] transition-colors"
                         >
                           <Plus size={13} />
                         </button>
                       </div>
-                      <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3">
-                        <span className="text-xs text-neutral-400">
+                      <div className="mt-4 flex items-center justify-between border-t border-[#d5c7a6] pt-3">
+                        <span className="text-xs text-[#465347]">
                           Booking Amount ({guestCount} × ₹{bookingFeePerGuest})
                         </span>
                         <span className="font-mono text-sm text-[#C5A880]" aria-live="polite">
@@ -1090,7 +753,7 @@ export const RasoraaExperience: React.FC = () => {
                     {/* Interactive Bespoke Luxury Calendar Picker */}
                     <div>
                       <div className="flex items-center justify-between mb-1.5">
-                        <label className="block text-[10.5px] font-sans text-neutral-400 uppercase tracking-widest">
+                        <label className="block text-[10.5px] font-sans text-[#465347] uppercase tracking-widest">
                           Dining Calendar Date
                         </label>
                         <span className="text-xs font-serif text-[#C5A880] italic">
@@ -1098,10 +761,10 @@ export const RasoraaExperience: React.FC = () => {
                         </span>
                       </div>
 
-                      <div className="p-3 sm:p-3.5 rounded-xl bg-white/[0.02] border border-white/10 space-y-2">
+                      <div className="p-3 sm:p-3.5 rounded-xl bg-[#f3ecd9] border border-[#d5c7a6] space-y-2">
                         {/* Month & Year Navigator */}
-                        <div className="flex items-center justify-between pb-1.5 border-b border-white/10">
-                          <span className="font-serif text-base text-white font-light tracking-wide">
+                        <div className="flex items-center justify-between pb-1.5 border-b border-[#d5c7a6]">
+                          <span className="font-serif text-base text-[#26352B] font-light tracking-wide">
                             {monthName}
                           </span>
                           <div className="flex items-center gap-1">
@@ -1109,7 +772,7 @@ export const RasoraaExperience: React.FC = () => {
                               type="button"
                               onClick={handlePrevMonth}
                               disabled={isCurrentMonth}
-                              className="w-7 h-7 rounded-full border border-white/15 flex items-center justify-center text-neutral-300 hover:text-white hover:border-[#C5A880] disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
+                              className="w-7 h-7 rounded-full border border-[#d5c7a6] flex items-center justify-center text-[#465347] hover:text-[#26352B] hover:border-[#C5A880] disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
                               aria-label="Previous Month"
                             >
                               <ChevronLeft size={14} />
@@ -1117,7 +780,7 @@ export const RasoraaExperience: React.FC = () => {
                             <button
                               type="button"
                               onClick={handleNextMonth}
-                              className="w-7 h-7 rounded-full border border-white/15 flex items-center justify-center text-neutral-300 hover:text-white hover:border-[#C5A880] transition-colors"
+                              className="w-7 h-7 rounded-full border border-[#d5c7a6] flex items-center justify-center text-[#465347] hover:text-[#26352B] hover:border-[#C5A880] transition-colors"
                               aria-label="Next Month"
                             >
                               <ChevronRight size={14} />
@@ -1126,7 +789,7 @@ export const RasoraaExperience: React.FC = () => {
                         </div>
 
                         {/* Weekday Labels */}
-                        <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-sans text-neutral-500 uppercase tracking-wider py-0.5">
+                        <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-sans text-[#6b7064] uppercase tracking-wider py-0.5">
                           <span>Su</span>
                           <span>Mo</span>
                           <span>Tu</span>
@@ -1166,7 +829,7 @@ export const RasoraaExperience: React.FC = () => {
                                     ? 'text-neutral-600 opacity-25 cursor-not-allowed'
                                     : isToday
                                     ? 'text-[#C5A880] border border-[#C5A880]/40 hover:bg-white/10'
-                                    : 'text-neutral-300 hover:text-white hover:bg-white/[0.08]'
+                                    : 'text-[#465347] hover:text-[#26352B] hover:bg-white/[0.08]'
                                 }`}
                               >
                                 {day}
@@ -1176,10 +839,10 @@ export const RasoraaExperience: React.FC = () => {
                         </div>
 
                         {/* Quick Selection Footer */}
-                        <div className="pt-1.5 border-t border-white/5 flex items-center justify-between text-[10.5px] text-neutral-400">
-                          <span className="flex items-center gap-1.5 text-neutral-400">
+                        <div className="pt-1.5 border-t border-[#d5c7a6] flex items-center justify-between text-[10.5px] text-[#465347]">
+                          <span className="flex items-center gap-1.5 text-[#465347]">
                             <Calendar size={11} className="text-[#C5A880]" />
-                            <span>Reserved For: <strong className="text-white">{formatSelectedDateHuman(selectedDate)}</strong></span>
+                            <span>Reserved For: <strong className="text-[#26352B]">{formatSelectedDateHuman(selectedDate)}</strong></span>
                           </span>
                           <label className="cursor-pointer text-[#C5A880] hover:underline flex items-center gap-1">
                             <span>Pick from OS Datepicker</span>
@@ -1203,7 +866,7 @@ export const RasoraaExperience: React.FC = () => {
 
                     {/* Twilight Session */}
                     <div>
-                      <label className="block text-[10.5px] font-sans text-neutral-400 uppercase tracking-widest mb-1.5">
+                      <label className="block text-[10.5px] font-sans text-[#465347] uppercase tracking-widest mb-1.5">
                         Twilight Session
                       </label>
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
@@ -1214,8 +877,8 @@ export const RasoraaExperience: React.FC = () => {
                             onClick={() => setSelectedTime(t)}
                             className={`py-1.5 px-2 rounded-lg text-xs font-mono border transition-colors ${
                               selectedTime === t
-                                ? 'bg-[#36392C] text-[#EDE8D4] border-[#EDE8D4]'
-                                : 'bg-white/[0.04] text-[#E3DECA] border-[#EDE8D4]/15 hover:border-[#EDE8D4]/40'
+                                ? 'bg-[#1B512D] text-[#E2CCA6] border-[#C5A880]'
+                                : 'bg-[#f3ecd9] text-[#465347] border-[#d5c7a6] hover:border-[#cabb98]'
                             }`}
                           >
                             {t}
@@ -1228,22 +891,22 @@ export const RasoraaExperience: React.FC = () => {
                     <div className="pt-0.5">
                       <label
                         onClick={() => setIsJainDiet(!isJainDiet)}
-                        className="flex items-center gap-2.5 p-2.5 sm:p-3 rounded-xl bg-white/[0.04] border border-[#EDE8D4]/15 cursor-pointer hover:border-[#EDE8D4]/50 transition-colors"
+                        className="flex items-center gap-2.5 p-2.5 sm:p-3 rounded-xl bg-[#f3ecd9] border border-[#d5c7a6] cursor-pointer hover:border-[#C5A880]/50 transition-colors"
                       >
                         <div
                           className={`w-4 h-4 rounded border flex items-center justify-center transition-colors shrink-0 ${
                             isJainDiet
-                              ? 'bg-[#36392C] border-[#EDE8D4] text-[#EDE8D4]'
-                              : 'border-[#EDE8D4]/40'
+                              ? 'bg-[#1B512D] border-[#2E8B4E] text-[#E2CCA6]'
+                              : 'border-[#cabb98]'
                           }`}
                         >
                           {isJainDiet && <Check size={11} strokeWidth={3} />}
                         </div>
                         <div className="text-left">
-                          <span className="block text-[11px] font-sans font-medium text-white tracking-wider uppercase">
+                          <span className="block text-[11px] font-sans font-medium text-[#26352B] tracking-wider uppercase">
                             Strict Jain Preparation (Root-Free)
                           </span>
-                          <span className="text-[10px] text-[#E3DECA] font-light">
+                          <span className="text-[10px] text-[#465347] font-light">
                             Dedicated root-free station without onion, garlic, or underground tubers.
                           </span>
                         </div>
@@ -1253,7 +916,7 @@ export const RasoraaExperience: React.FC = () => {
                     {/* Name & Phone Inputs */}
                     <div className="grid sm:grid-cols-2 gap-3 pt-0.5">
                       <div>
-                        <label className="block text-[10.5px] font-sans text-neutral-400 uppercase tracking-widest mb-1">
+                        <label className="block text-[10.5px] font-sans text-[#465347] uppercase tracking-widest mb-1">
                           Patron Name *
                         </label>
                         <input
@@ -1262,11 +925,11 @@ export const RasoraaExperience: React.FC = () => {
                           value={guestName}
                           onChange={(e) => setGuestName(e.target.value)}
                           placeholder="Lord / Lady Sharma"
-                          className="w-full px-3.5 py-2.5 rounded-lg bg-white/[0.04] border border-white/15 text-white placeholder-neutral-500 text-xs sm:text-sm focus:outline-none focus:border-[#C5A880]"
+                          className="w-full px-3.5 py-2.5 rounded-lg bg-[#fffaf0] border border-[#d5c7a6] text-[#26352B] placeholder-[#858779] text-xs sm:text-sm focus:outline-none focus:border-[#C5A880]"
                         />
                       </div>
                       <div>
-                        <label className="block text-[10.5px] font-sans text-neutral-400 uppercase tracking-widest mb-1">
+                        <label className="block text-[10.5px] font-sans text-[#465347] uppercase tracking-widest mb-1">
                           Mobile Telephone *
                         </label>
                         <input
@@ -1275,7 +938,7 @@ export const RasoraaExperience: React.FC = () => {
                           value={guestPhone}
                           onChange={(e) => setGuestPhone(e.target.value)}
                           placeholder="+91 98100 XXXXX"
-                          className="w-full px-3.5 py-2.5 rounded-lg bg-white/[0.04] border border-white/15 text-white placeholder-neutral-500 text-xs sm:text-sm focus:outline-none focus:border-[#C5A880]"
+                          className="w-full px-3.5 py-2.5 rounded-lg bg-[#fffaf0] border border-[#d5c7a6] text-[#26352B] placeholder-[#858779] text-xs sm:text-sm focus:outline-none focus:border-[#C5A880]"
                         />
                       </div>
                     </div>
@@ -1295,8 +958,8 @@ export const RasoraaExperience: React.FC = () => {
         </div>
       </section>
 
-      {/* ─── 9. LUXURY EDITORIAL FOOTER ─── */}
-      <footer className="border-t border-[#EDE8D4]/15 bg-[#444738] pt-20 pb-14 text-[#E3DECA]">
+      {/* â”€â”€â”€ 9. LUXURY EDITORIAL FOOTER â”€â”€â”€ */}
+      <footer className="border-t border-white/[0.08] bg-[#040705] pt-20 pb-14 text-neutral-400">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid lg:grid-cols-12 gap-12 pb-14 border-b border-[#EDE8D4]/15">
             {/* Brand Manifesto */}
@@ -1311,8 +974,8 @@ export const RasoraaExperience: React.FC = () => {
                   RASORAA
                 </span>
               </div>
-              <p className="font-serif italic text-base text-[#EDE8D4] font-light">
-                “अन्नं परब्रह्म स्वरूपम्”
+              <p className="font-serif italic text-base text-[#C5A880] font-light">
+                “Food is sacred. In our kitchens, every handi is prepared with care over sal wood embers, using pure Gir cow bilona ghee.”
               </p>
               <p className="text-xs font-light leading-relaxed max-w-sm text-[#E3DECA]">
                 A 100% Shuddh Shakahari &amp; Jain royal fine-dining sanctuary honoring the sacred traditions of earthenware clay handis, living charcoal embers, and artisanal precision.
@@ -1422,7 +1085,7 @@ export const RasoraaExperience: React.FC = () => {
         </div>
       </footer>
 
-      {/* ─── 10. DISH PREVIEW LIGHTBOX MODAL ─── */}
+      {/* â”€â”€â”€ 10. DISH PREVIEW LIGHTBOX MODAL â”€â”€â”€ */}
       <AnimatePresence>
         {previewDish && (
           <motion.div
@@ -1492,3 +1155,15 @@ export const RasoraaExperience: React.FC = () => {
     </div>
   );
 };
+
+
+
+
+
+
+
+
+
+
+
+

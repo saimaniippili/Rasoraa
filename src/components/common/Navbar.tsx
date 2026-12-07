@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, User, Calendar, ChevronRight, Phone, MapPin } from 'lucide-react';
+import { Menu, X, Phone, Calendar, ChevronRight, ShoppingBag } from 'lucide-react';
 import { RESTAURANT_CONFIG } from '../../config/restaurant.config';
 import { Button } from './Button';
 import { cn } from '../../lib/utils';
@@ -24,66 +24,27 @@ export const Navbar: React.FC = () => {
 
   useEffect(() => {
     setIsMobileMenuOpen(false);
-  }, [location.pathname]);
+  }, [location.pathname, location.hash]);
 
   const navLinks = [
     { name: 'Home', path: '/' },
-    { name: 'Menu', path: '/menu' },
-    { name: 'Our Story', path: '/story' },
-    { name: 'Reservations', path: '/reservations' },
-    { name: 'Private Events', path: '/events' },
-    { name: 'Contact', path: '/contact' },
+    { name: 'About Us', path: '/#about' },
+    { name: 'Menu', path: '/#menu' },
+    { name: 'Gallery', path: '/#gallery' },
+    { name: 'Contact', path: '/#contact' },
   ];
 
   const isNavSolid = isScrolled || !isHome;
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 transition-all duration-300">
-      {/* Top Pre-Header Bar (Desktop) */}
-      <div
-        className={cn(
-          'hidden lg:block transition-all duration-300 border-b text-xs font-sans tracking-wide',
-          isNavSolid
-            ? 'bg-slate-900 text-slate-300 border-slate-800 py-2'
-            : 'bg-slate-950/70 backdrop-blur-md text-slate-200 border-white/10 py-2'
-        )}
-      >
-        <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
-          <div className="flex items-center space-x-6">
-            <span className="flex items-center space-x-2">
-              <span className="w-3.5 h-3.5 rounded-[2px] border-2 border-emerald-500 flex items-center justify-center p-[1px] bg-white">
-                <span className="w-2 h-2 rounded-full bg-emerald-600" />
-              </span>
-              <span className="font-semibold text-emerald-400">100% Pure Multicuisine Vegetarian (Shuddh Shakahari)</span>
-            </span>
-            <span className="opacity-30">|</span>
-            <span className="flex items-center space-x-1.5 text-slate-300">
-              <MapPin className="w-3.5 h-3.5 text-sky-400" />
-              <span>Downtown Palace • Waterfront Haveli • Conservatory</span>
-            </span>
-          </div>
-
-          <div className="flex items-center space-x-6">
-            <a
-              href="tel:+15552348901"
-              className="flex items-center space-x-1.5 hover:text-white transition-colors"
-            >
-              <Phone className="w-3.5 h-3.5 text-emerald-400" />
-              <span className="font-medium">Direct Line: +1 (555) 234-8901</span>
-            </a>
-            <span className="opacity-30">|</span>
-            <span className="text-slate-300 font-medium">Daily: 12:00 PM – 11:30 PM</span>
-          </div>
-        </div>
-      </div>
-
       {/* Main Navigation Bar */}
       <nav
         className={cn(
           'transition-all duration-300',
           isNavSolid
-            ? 'bg-white/98 backdrop-blur-md shadow-md border-b border-slate-200 py-3'
-            : 'bg-gradient-to-b from-slate-950/90 via-slate-950/60 to-transparent py-4'
+            ? 'bg-[#e4d9bc]/95 backdrop-blur-md shadow-sm border-b border-[#c5a880]/50 py-3'
+            : 'bg-[#e4d9bc]/95 border-b border-[#c5a880]/50 py-3'
         )}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -91,27 +52,30 @@ export const Navbar: React.FC = () => {
             {/* Logo Anchor */}
             <Link
               to="/"
-              className="flex items-center focus:outline-none group"
+              className="flex items-center focus:outline-none group pr-5 xl:pr-7 border-r border-[#C5A880]/30"
               aria-label="RASORAA Homepage"
             >
               <div
                 className={cn(
-                  'rounded-lg p-1.5 transition-all duration-300 flex items-center',
-                  !isNavSolid && 'bg-white/95 shadow-md'
+                  'rounded-lg p-1.5 transition-all duration-300 flex items-center bg-transparent border border-transparent shadow-none'
                 )}
               >
                 <img
                   src={RESTAURANT_CONFIG.brand.logoUrl}
                   alt={RESTAURANT_CONFIG.brand.name}
-                  className="h-11 sm:h-13 md:h-14 w-auto object-contain transition-transform group-hover:scale-[1.02]"
+                  className="h-10 sm:h-11 md:h-12 w-auto object-contain transition-transform group-hover:scale-[1.02]"
                 />
               </div>
+              <span className="ml-3 hidden sm:flex flex-col leading-tight">
+                <span className="font-serif text-xl tracking-[0.16em] text-[#26352B]">{RESTAURANT_CONFIG.brand.name}</span>
+                <span className="mt-1 text-[8px] font-semibold uppercase tracking-[0.18em] text-[#8E6C3C]">Pure Veg &amp; Jain Cuisine</span>
+              </span>
             </Link>
 
             {/* Desktop Navigation Links */}
-            <div className="hidden lg:flex items-center space-x-8">
+            <div className="hidden lg:flex items-center gap-5 xl:gap-7 px-5 xl:px-7 border-r border-[#C5A880]/30">
               {navLinks.map((link) => {
-                const isActive = location.pathname === link.path;
+                const isActive = link.path === '/' ? location.pathname === '/' && !location.hash : link.path.includes('#') ? location.pathname + location.hash === link.path : location.pathname === link.path;
                 return (
                   <Link
                     key={link.name}
@@ -120,11 +84,11 @@ export const Navbar: React.FC = () => {
                       'relative text-sm font-sans font-semibold tracking-wide transition-colors py-1',
                       isNavSolid
                         ? isActive
-                          ? 'text-forest font-bold'
-                          : 'text-slate-700 hover:text-forest'
+                          ? 'text-[#1B512D] font-bold'
+                          : 'text-[#26352B] hover:text-[#1B512D]'
                         : isActive
-                          ? 'text-white font-bold'
-                          : 'text-slate-200 hover:text-white'
+                          ? 'text-[#1B512D] font-bold'
+                          : 'text-[#26352B] hover:text-[#1B512D]'
                     )}
                   >
                     {link.name}
@@ -133,7 +97,7 @@ export const Navbar: React.FC = () => {
                         layoutId="activeNavIndicator"
                         className={cn(
                           'absolute -bottom-1 left-0 right-0 h-[2.5px] rounded-full',
-                          isNavSolid ? 'bg-forest' : 'bg-emerald-400'
+                          isNavSolid ? 'bg-forest' : 'bg-forest'
                         )}
                         transition={{ type: 'spring', stiffness: 350, damping: 30 }}
                       />
@@ -145,21 +109,24 @@ export const Navbar: React.FC = () => {
 
             {/* Right Action CTAs */}
             <div className="hidden sm:flex items-center space-x-3.5">
+              <Link to="/online-order" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-[#174f31] transition-colors hover:bg-black/5" aria-label="Order online">
+                <ShoppingBag className="h-4 w-4" /><span>Order Online</span>
+              </Link>
               <Link
-                to="/login"
+                to="/login?method=otp"
                 className={cn(
                   'flex items-center space-x-1.5 text-xs font-sans font-semibold px-3 py-2 rounded-lg transition-colors',
                   isNavSolid
-                    ? 'text-slate-700 hover:text-forest hover:bg-slate-100'
-                    : 'text-white hover:text-white hover:bg-white/15'
+                    ? 'text-[#26352B] hover:text-[#1B512D] hover:bg-black/5'
+                    : 'text-[#26352B] hover:text-[#1B512D] hover:bg-black/5'
                 )}
-                aria-label="Patron Sign In"
+                aria-label="Phone Sign In"
               >
-                <User className="w-4 h-4" />
+                <Phone className="w-4 h-4" />
                 <span className="hidden md:inline">Sign In</span>
               </Link>
 
-              <Link to="/reservations">
+              <Link to="/#reserve">
                 <Button
                   variant="primary"
                   size="sm"
@@ -174,7 +141,7 @@ export const Navbar: React.FC = () => {
 
             {/* Mobile Actions */}
             <div className="flex lg:hidden items-center space-x-2">
-              <Link to="/reservations" className="sm:hidden">
+              <Link to="/#reserve" className="sm:hidden">
                 <Button variant="primary" size="sm" className="bg-emerald-600 text-white text-xs px-3 py-1.5">
                   Book
                 </Button>
@@ -185,8 +152,8 @@ export const Navbar: React.FC = () => {
                 className={cn(
                   'p-2 rounded-lg focus:outline-none transition-colors',
                   isNavSolid
-                    ? 'text-slate-800 hover:bg-slate-100'
-                    : 'text-white hover:bg-white/20'
+                    ? 'text-[#26352B] hover:bg-black/5'
+                    : 'text-[#26352B] hover:bg-black/5'
                 )}
                 aria-label="Toggle mobile menu"
               >
@@ -209,21 +176,21 @@ export const Navbar: React.FC = () => {
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.25, ease: 'easeInOut' }}
-            className="lg:hidden bg-white border-b border-slate-200 shadow-xl overflow-hidden"
+            className="lg:hidden bg-[#e4d9bc] border-b border-[#c5a880]/50 shadow-xl overflow-hidden"
           >
-            <div className="px-5 pt-3 pb-6 space-y-1.5">
-              <div className="py-2.5 mb-2 border-b border-slate-100 flex items-center justify-between text-xs text-slate-600 font-medium">
+            <div className="px-5 pt-3 pb-6 space-y-1.5 text-[#26352B]">
+              <div className="py-2.5 mb-2 border-b border-[#C5A880]/20 flex items-center justify-between text-xs text-[#465347] font-medium">
                 <span className="flex items-center space-x-2">
-                  <span className="w-3 h-3 rounded-[2px] border-2 border-emerald-600 flex items-center justify-center p-[1px]">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+                  <span className="w-3 h-3 rounded-[2px] border-2 border-[#C5A880] flex items-center justify-center p-[1px]">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#C5A880]" />
                   </span>
-                  <span className="font-bold text-emerald-700">100% Pure Indian Vegetarian</span>
+                  <span className="font-bold text-[#C5A880]">100% Pure Indian Vegetarian</span>
                 </span>
-                <span className="text-slate-500 font-medium">Est. 2018</span>
+                <span className="text-[#6b7064] font-medium">Est. 2018</span>
               </div>
 
               {navLinks.map((link) => {
-                const isActive = location.pathname === link.path;
+                const isActive = link.path === '/' ? location.pathname === '/' && !location.hash : link.path.includes('#') ? location.pathname + location.hash === link.path : location.pathname === link.path;
                 return (
                   <Link
                     key={link.name}
@@ -231,8 +198,8 @@ export const Navbar: React.FC = () => {
                     className={cn(
                       'flex items-center justify-between px-3.5 py-2.5 text-sm font-sans font-semibold transition-colors rounded-lg',
                       isActive
-                        ? 'bg-emerald-50 text-emerald-800 font-bold'
-                        : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900'
+                        ? 'bg-black/5 text-[#1B512D] font-bold'
+                        : 'text-[#26352B] hover:bg-black/5 hover:text-[#1B512D]'
                     )}
                   >
                     <span>{link.name}</span>
@@ -241,14 +208,15 @@ export const Navbar: React.FC = () => {
                 );
               })}
 
-              <div className="pt-4 mt-2 border-t border-slate-100 flex flex-col space-y-2">
-                <Link to="/login" className="w-full">
-                  <Button variant="outline" size="md" className="w-full" icon={User}>
-                    Patron Sign In
+              <div className="pt-4 mt-2 border-t border-[#c5a880]/50 flex flex-col space-y-2">
+                <Link to="/online-order" className="w-full"><Button variant="primary" size="md" className="w-full bg-[#174f31] text-white" icon={ShoppingBag}>Order Online</Button></Link>
+                <Link to="/login?method=otp" className="w-full">
+                  <Button variant="outline" size="md" className="w-full" icon={Phone}>
+                    Phone Sign In
                   </Button>
                 </Link>
 
-                <Link to="/reservations" className="w-full">
+                <Link to="/#reserve" className="w-full">
                   <Button variant="primary" size="md" className="w-full bg-emerald-600 hover:bg-emerald-700 text-white" icon={Calendar}>
                     Book Table Reservation
                   </Button>
@@ -261,3 +229,13 @@ export const Navbar: React.FC = () => {
     </header>
   );
 };
+
+
+
+
+
+
+
+
+
+

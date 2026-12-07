@@ -96,22 +96,22 @@ export default {
         },
         // Clean Parchment / Canvas scale
         parchment: {
-          DEFAULT: '#F8FAFC',
-          border: '#E2E8F0',
-          dark: '#F1F5F9',
+          DEFAULT: '#F3ECD9',
+          border: '#D5C7A6',
+          dark: '#EEE4CC',
         },
         canvas: {
-          DEFAULT: '#F8FAFC',
-          pure: '#FFFFFF',
-          subtle: '#F1F5F9',
-          alt: '#E2E8F0',
+          DEFAULT: '#E4D9BC',
+          pure: '#F8F3E5',
+          subtle: '#EEE4CC',
+          alt: '#D5C7A6',
         },
         // High-Contrast Ink Text Typography
         ink: {
-          DEFAULT: '#0F172A', // Slate 900
-          soft: '#334155',    // Slate 700
-          muted: '#64748B',   // Slate 500
-          light: '#94A3B8',   // Slate 400
+          DEFAULT: '#26352B', // Deep forest ink
+          soft: '#465347',
+          muted: '#6B7064',
+          light: '#858779',
           inverted: '#FFFFFF',
         },
       },

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Maximize2 } from 'lucide-react';
 
@@ -154,10 +155,10 @@ export const FloatingHeroShowcase: React.FC<FloatingHeroShowcaseProps> = ({ onSe
 
   return (
     <div className="relative w-full max-w-[460px] select-none mx-auto flex flex-col items-center">
-      {/* ─── Ambient Olive & Warm Cream Volumetric Lighting ─── */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[340px] sm:w-[420px] h-[280px] sm:h-[340px] bg-gradient-to-tr from-[#3F4234]/50 via-[#EDE8D4]/15 to-transparent blur-[80px] sm:blur-[100px] pointer-events-none -z-20 rounded-full" />
+      {/* â”€â”€â”€ Ambient Emerald & Warm Amber Volumetric Lighting â”€â”€â”€ */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[340px] sm:w-[420px] h-[280px] sm:h-[340px] bg-gradient-to-tr from-[#1B512D]/40 via-[#C5A880]/10 to-transparent blur-[80px] sm:blur-[100px] pointer-events-none -z-20 rounded-full" />
 
-      {/* ─── Top Eyebrow: Imperial Signature with gold line ─── */}
+      {/* â”€â”€â”€ Top Eyebrow: Imperial Signature with gold line â”€â”€â”€ */}
       <div className="w-full flex flex-col items-start px-2 sm:px-4 mb-1.5 sm:mb-3">
         <AnimatePresence mode="wait">
           <motion.div
@@ -176,7 +177,7 @@ export const FloatingHeroShowcase: React.FC<FloatingHeroShowcaseProps> = ({ onSe
         </AnimatePresence>
       </div>
 
-      {/* ─── Main Floating Culinary Object (Interactive Touch & Drag Area) ─── */}
+      {/* â”€â”€â”€ Main Floating Culinary Object (Interactive Touch & Drag Area) â”€â”€â”€ */}
       <div
         className="relative w-full aspect-[4/3] sm:aspect-[4/2.85] max-h-[310px] sm:max-h-[360px] flex items-center justify-center cursor-grab active:cursor-grabbing px-2 group"
         style={{ touchAction: 'pan-y' }}
@@ -238,17 +239,26 @@ export const FloatingHeroShowcase: React.FC<FloatingHeroShowcaseProps> = ({ onSe
                 className="max-w-[80%] max-h-[80%] sm:max-w-[84%] sm:max-h-[84%] object-contain filter drop-shadow-[0_18px_40px_rgba(0,0,0,0.75)] pointer-events-none transition-transform duration-500 group-hover:scale-[1.03]"
               />
 
-              {/* Discreet Zoom Affordance Pill on Hover */}
-              <div className="absolute bottom-2 right-4 hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/60 border border-white/10 text-[10px] text-neutral-300 backdrop-blur-md opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
-                <Maximize2 size={10} className="text-[#C5A880]" />
-                <span className="font-mono tracking-wider">VIEW</span>
-              </div>
+
             </motion.div>
           </motion.div>
         </AnimatePresence>
       </div>
 
-      {/* ─── Food Information Layout (Below the Food Image) ─── */}
+      <button
+        type="button"
+        aria-label={'View ' + currentDish.title + ' in high resolution'}
+        onClick={(event) => {
+          event.stopPropagation();
+          setIsLightboxOpen(true);
+        }}
+        className="absolute bottom-3 right-4 z-30 hidden sm:flex items-center gap-1.5 rounded-full border border-[#c5a880]/70 bg-[#f8f3e5]/95 px-3 py-1.5 text-[10px] font-medium text-[#26352b] shadow-md backdrop-blur-sm opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity duration-300 cursor-zoom-in"
+      >
+        <Maximize2 size={11} className="text-[#8e6c3c]" />
+        <span className="font-mono tracking-wider text-[#26352b]">VIEW</span>
+      </button>
+
+      {/* â”€â”€â”€ Food Information Layout (Below the Food Image) â”€â”€â”€ */}
       <div className="w-full px-2 sm:px-4 mt-1.5 sm:mt-3 text-left">
         <AnimatePresence mode="wait">
           <motion.div
@@ -285,7 +295,7 @@ export const FloatingHeroShowcase: React.FC<FloatingHeroShowcaseProps> = ({ onSe
         </AnimatePresence>
       </div>
 
-      {/* ─── Swipe Selector Capsule Row ─── */}
+      {/* â”€â”€â”€ Swipe Selector Capsule Row â”€â”€â”€ */}
       <div className="w-full px-2 sm:px-4 mt-4 sm:mt-6 flex items-center justify-center gap-2.5 sm:gap-3">
         {HERO_FLOATING_DISHES.map((dish, idx) => {
           const isActive = currentIndex === idx;
@@ -297,7 +307,7 @@ export const FloatingHeroShowcase: React.FC<FloatingHeroShowcaseProps> = ({ onSe
                 const dir = idx > currentIndex ? 1 : -1;
                 changeDish(idx, dir);
               }}
-              className={`flex items-center gap-2.5 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full border transition-all duration-300 select-none group cursor-pointer ${
+              className={`hero-dish-selector flex items-center gap-2.5 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full border transition-all duration-300 select-none group cursor-pointer ${
                 isActive
                   ? 'bg-gradient-to-r from-[#444738] to-[#36392C] border-[#EDE8D4]/80 shadow-[0_0_20px_rgba(40,43,32,0.5)] ring-1 ring-[#EDE8D4]/40 scale-105'
                   : 'bg-[#484B3B]/70 border-[#EDE8D4]/20 hover:border-[#EDE8D4]/45 hover:bg-[#444738]'
@@ -320,14 +330,14 @@ export const FloatingHeroShowcase: React.FC<FloatingHeroShowcaseProps> = ({ onSe
               <div className="flex items-center gap-1.5 text-xs pr-1">
                 <span
                   className={`text-[9.5px] sm:text-[10px] font-mono transition-colors ${
-                    isActive ? 'text-[#EDE8D4] font-semibold' : 'text-[#D3CEBA]'
+                    '!text-[#26352B]'
                   }`}
                 >
                   {dish.id}
                 </span>
                 <span
                   className={`font-serif tracking-wide transition-colors ${
-                    isActive ? 'text-white' : 'text-[#E3DECA] group-hover:text-white'
+                    '!text-[#26352B]'
                   }`}
                 >
                   {dish.shortName}
@@ -338,9 +348,9 @@ export const FloatingHeroShowcase: React.FC<FloatingHeroShowcaseProps> = ({ onSe
         })}
       </div>
 
-      {/* ─── Premium High-Resolution Food Lightbox (Deliberate Click Only) ─── */}
+      {/* â”€â”€â”€ Premium High-Resolution Food Lightbox (Deliberate Click Only) â”€â”€â”€ */}
       <AnimatePresence>
-        {isLightboxOpen && (
+        {isLightboxOpen && createPortal(
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -408,9 +418,12 @@ export const FloatingHeroShowcase: React.FC<FloatingHeroShowcaseProps> = ({ onSe
                 </span>
               </div>
             </div>
-          </motion.div>
+          </motion.div>,
+          document.body
         )}
       </AnimatePresence>
     </div>
   );
 };
+
+

@@ -65,9 +65,9 @@ export const CulinaryTimeCapsule: React.FC = () => {
   const [activeMobileTab, setActiveMobileTab] = useState<number>(3); // Default to Chapter 4 (Focal point)
 
   return (
-    <div className="relative w-full max-w-[500px] sm:max-w-[540px] lg:max-w-[560px] mx-auto select-none py-4">
-      {/* ─── Ambient Atmospheric Backlight (Olive & Warm Cream) ─── */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[380px] sm:w-[480px] h-[340px] sm:h-[400px] bg-gradient-to-tr from-[#3E4132]/50 via-[#EDE8D4]/15 to-transparent blur-[90px] sm:blur-[110px] pointer-events-none -z-20 rounded-full" />
+    <div className="culinary-time-capsule relative w-full max-w-[500px] sm:max-w-[540px] lg:max-w-[560px] mx-auto select-none py-4">
+      {/* ─── Ambient Atmospheric Backlight (Emerald & Antique Gold) ─── */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[380px] sm:w-[480px] h-[340px] sm:h-[400px] bg-gradient-to-tr from-[#1B512D]/40 via-[#C5A880]/15 to-transparent blur-[90px] sm:blur-[110px] pointer-events-none -z-20 rounded-full" />
 
       {/* ─── Subtle Whispering Rising Smoke Effect over Panel 3 (Clay Pit) ─── */}
       <div className="absolute top-[18%] left-[52%] -translate-x-1/2 w-24 h-48 pointer-events-none -z-10 opacity-40 mix-blend-screen overflow-hidden">
@@ -187,7 +187,7 @@ export const CulinaryTimeCapsule: React.FC = () => {
 
                 {/* Translucent Smoked Glass & Ambient Lighting Gradient Overlay */}
                 <div
-                  className={`absolute inset-0 bg-gradient-to-t from-[#060B08]/95 via-[#060B08]/30 to-transparent transition-opacity duration-500 ${
+                  className={`capsule-panel-scrim absolute inset-0 transition-opacity duration-500 ${
                     isHovered ? 'opacity-75' : 'opacity-85'
                   }`}
                 />
@@ -228,18 +228,6 @@ export const CulinaryTimeCapsule: React.FC = () => {
           );
         })}
 
-        {/* ─── Circular Carved Antique Stone / Metal Pedestal Base ─── */}
-        <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-[90%] lg:w-[94%] pointer-events-none z-0 flex flex-col items-center">
-          {/* Warm Golden Glow beneath Pedestal */}
-          <div className="absolute -bottom-4 left-1/2 -translate-x-1/2 w-[80%] h-8 bg-[radial-gradient(ellipse_at_center,_rgba(197,168,128,0.45)_0%,_rgba(27,81,45,0.3)_40%,_transparent_75%)] blur-md pointer-events-none" />
-
-          {/* Carved Pedestal Dais Image */}
-          <img
-            src="/time-capsule-pedestal.png"
-            alt="Pedestal Base"
-            className="w-full h-auto object-contain filter drop-shadow-[0_15px_30px_rgba(0,0,0,0.9)] opacity-95"
-          />
-        </div>
       </div>
 
       {/* ─── Mobile Viewport: Horizontal Narrative Exhibition Strip ─── */}
@@ -262,7 +250,7 @@ export const CulinaryTimeCapsule: React.FC = () => {
                   alt={activeChapter.title}
                   className="w-full h-full object-cover filter contrast-[1.08]"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#060B08]/95 via-[#060B08]/40 to-transparent" />
+                <div className="capsule-panel-scrim absolute inset-0" />
 
                 {/* Chapter Eyebrow */}
                 <div className="absolute top-4 left-4 flex items-center gap-2">
