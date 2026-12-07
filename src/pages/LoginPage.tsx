@@ -18,6 +18,7 @@ export const LoginPage: React.FC = () => {
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [authSuccess, setAuthSuccess] = useState(false);
+  const [devOtpHint, setDevOtpHint] = useState('');
   const [otpError, setOtpError] = useState('');
   const [busy, setBusy] = useState(false);
   const [customer, setCustomer] = useState<Customer | null>(null);
@@ -41,9 +42,10 @@ export const LoginPage: React.FC = () => {
     setOtpError('');
     setBusy(true);
     try {
-      await apiRequest('/auth/otp/request', { method: 'POST', body: JSON.stringify({ phone: phoneNumber }) });
+      const res = await apiRequest<{ message: string; devOtp?: string }>('/auth/otp/request', { method: 'POST', body: JSON.stringify({ phone: phoneNumber }) });
       setOtpSent(true);
       setOtp('');
+      setDevOtpHint(res.devOtp || '');
     } catch (error) { setOtpError(error instanceof Error ? error.message : 'Could not send code.'); }
     finally { setBusy(false); }
   };
@@ -154,7 +156,12 @@ export const LoginPage: React.FC = () => {
                       className="w-full rounded-xl border border-[#d5c7a6] bg-[#efe5cc] px-4 py-3 text-center font-mono tracking-[0.3em] text-[#26352b] placeholder:font-sans placeholder:tracking-normal placeholder:text-[#77796f] focus:border-[#1b512d] focus:bg-[#fdfaf1] focus:outline-none"
                     />
                     {otpError && <p className="mt-2 text-xs font-medium text-[#9b3d32]">{otpError}</p>}
-                    <p className="mt-2 text-xs leading-relaxed text-[#596258]">Enter the one-time code sent to your phone. In local development, the code is printed in the backend terminal until an SMS provider is configured.</p>
+                    {devOtpHint && (
+                      <p className="mt-2 rounded-lg bg-[#e7f2e8] px-3 py-1.5 text-center font-mono text-xs text-[#174f31]">
+                        Dev OTP: <strong>{devOtpHint}</strong>
+                      </p>
+                    )}
+                    <p className="mt-2 text-xs leading-relaxed text-[#596258]">Enter the one-time code sent to your phone.</p>
                   </div>
                 )}
 
