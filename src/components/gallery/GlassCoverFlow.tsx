@@ -46,8 +46,11 @@ export const GlassCoverFlow: React.FC<GlassCoverFlowProps> = ({
   const pointerCoord = useRef({ x: 0, y: 0 });
   const dragStart = useRef<{ x: number; y: number; time: number } | null>(null);
   const dragPrev = useRef<{ x: number; time: number } | null>(null);
+  const dragVelocity = useRef<number>(0);
   const isDragging = useRef<boolean>(false);
   const hasMovedSignificant = useRef<boolean>(false);
+  const wheelSnapTimer = useRef<number | null>(null);
+  const lastFrameTime = useRef<number>(0);
 
   // Shortest circular difference from a to b
   const getShortestDelta = useCallback((from: number, to: number, n: number) => {
@@ -112,12 +115,15 @@ export const GlassCoverFlow: React.FC<GlassCoverFlowProps> = ({
     [total]
   );
 
-  // Pure critically-damped smooth glide — ZERO oscillation, ZERO bounce
+  // Pure critically-damped smooth glide — ZERO oscillation, ZERO bounce, frame-rate independent
   const startGlide = useCallback(() => {
     if (isAnimating.current) return;
     isAnimating.current = true;
+    lastFrameTime.current = performance.now();
 
-    const tick = () => {
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.004, (now - lastFrameTime.current) / 1000));
+      lastFrameTime.current = now;
       const delta = targetPos.current - currentPos.current;
 
       // When within sub-pixel threshold, snap to target and finish
@@ -131,8 +137,9 @@ export const GlassCoverFlow: React.FC<GlassCoverFlowProps> = ({
         return;
       }
 
-      // Smooth exponential ease-out: direct unidirectional glide with 0 bounce
-      currentPos.current += delta * 0.125;
+      // Frame-rate independent exponential ease-out: silky on 60Hz, 120Hz, and 144Hz
+      const factor = 1 - Math.exp(-11 * dt);
+      currentPos.current += delta * factor;
       renderCards(currentPos.current);
 
       const activeCandidate = normalizeIndex(currentPos.current, total);
@@ -185,25 +192,24 @@ export const GlassCoverFlow: React.FC<GlassCoverFlowProps> = ({
 
   // Smoothly glide to the card in the direction of the cursor movement (no bouncing)
   const settleInDirection = useCallback(
-    (totalDx: number) => {
+    (totalDx: number, velocityX: number) => {
+      const momentumOffset = clamp(-velocityX * 0.35, -1.6, 1.6);
+      const projected = currentPos.current + momentumOffset;
       let target: number;
 
-      // If dragged significantly left (cursor moved left), flow to next card
-      if (totalDx < -24) {
+      if (Math.abs(velocityX) > 0.45) {
+        target = Math.round(projected);
+      } else if (totalDx < -24) {
         target = Math.ceil(currentPos.current);
         if (target === Math.round(currentPos.current) && currentPos.current > target - 0.2) {
           target = Math.round(currentPos.current) + 1;
         }
-      }
-      // If dragged significantly right (cursor moved right), flow to previous card
-      else if (totalDx > 24) {
+      } else if (totalDx > 24) {
         target = Math.floor(currentPos.current);
         if (target === Math.round(currentPos.current) && currentPos.current < target + 0.2) {
           target = Math.round(currentPos.current) - 1;
         }
-      }
-      // Minimal drag, snap to nearest
-      else {
+      } else {
         target = Math.round(currentPos.current);
       }
 
@@ -212,6 +218,44 @@ export const GlassCoverFlow: React.FC<GlassCoverFlowProps> = ({
     },
     [startGlide]
   );
+
+  // Non-passive wheel listener: blocks browser two-finger swipe Back/Forward & glides smoothly
+  useEffect(() => {
+    const stageEl = stageRef.current;
+    if (!stageEl) return;
+
+    const handleWheel = (event: WheelEvent) => {
+      const absX = Math.abs(event.deltaX);
+      const absY = Math.abs(event.deltaY);
+
+      if (absX > absY || event.shiftKey) {
+        event.preventDefault();
+        event.stopPropagation();
+
+        const wheelDelta = absX >= absY ? event.deltaX : event.deltaY;
+        const step = clamp(wheelDelta, -140, 140) / 240;
+        targetPos.current += step;
+        startGlide();
+
+        if (wheelSnapTimer.current !== null) {
+          window.clearTimeout(wheelSnapTimer.current);
+        }
+        wheelSnapTimer.current = window.setTimeout(() => {
+          targetPos.current = Math.round(targetPos.current);
+          startGlide();
+          wheelSnapTimer.current = null;
+        }, 120);
+      }
+    };
+
+    stageEl.addEventListener('wheel', handleWheel, { passive: false });
+    return () => {
+      stageEl.removeEventListener('wheel', handleWheel);
+      if (wheelSnapTimer.current !== null) {
+        window.clearTimeout(wheelSnapTimer.current);
+      }
+    };
+  }, [startGlide]);
 
   // Handle Resize
   useEffect(() => {
@@ -243,21 +287,7 @@ export const GlassCoverFlow: React.FC<GlassCoverFlowProps> = ({
         className="rasoraa-cover-flow__stage"
         role="region"
         tabIndex={0}
-        // Wheel & Horizontal Trackpad Swipe
-        onWheel={(event) => {
-          const absX = Math.abs(event.deltaX);
-          const absY = Math.abs(event.deltaY);
-
-          if (absX > absY || event.shiftKey) {
-            event.preventDefault();
-            const wheelDelta = event.deltaX || event.deltaY;
-            const delta = clamp(wheelDelta, -160, 160) / 200;
-            currentPos.current += delta;
-            targetPos.current = Math.round(currentPos.current);
-            startGlide();
-          }
-        }}
-        // Pointer / Cursor Down
+        // Pointer / Cursor Down (do NOT capture pointer yet so card clicks fire natively)
         onPointerDown={(event) => {
           if ((event.target as HTMLElement).closest('.rasoraa-cover-flow__arrow')) {
             return;
@@ -272,6 +302,7 @@ export const GlassCoverFlow: React.FC<GlassCoverFlowProps> = ({
             x: event.clientX,
             time: performance.now(),
           };
+          dragVelocity.current = 0;
           isDragging.current = true;
           hasMovedSignificant.current = false;
 
@@ -280,10 +311,6 @@ export const GlassCoverFlow: React.FC<GlassCoverFlowProps> = ({
             animFrameId.current = null;
             isAnimating.current = false;
           }
-
-          try {
-            (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-          } catch (_) {}
         }}
         // Pointer / Cursor Move
         onPointerMove={(event) => {
@@ -304,10 +331,16 @@ export const GlassCoverFlow: React.FC<GlassCoverFlowProps> = ({
 
           if (!hasMovedSignificant.current && Math.hypot(dxTotal, dyTotal) > 6) {
             hasMovedSignificant.current = true;
+            try {
+              (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+            } catch (_) {}
           }
 
-          if (dragPrev.current) {
+          if (hasMovedSignificant.current && dragPrev.current) {
+            const now = performance.now();
+            const dtMs = Math.max(1, now - dragPrev.current.time);
             const dx = event.clientX - dragPrev.current.x;
+            dragVelocity.current = dragVelocity.current * 0.6 + (dx / dtMs) * 0.4;
             applyDrag(dx);
           }
 
@@ -332,7 +365,12 @@ export const GlassCoverFlow: React.FC<GlassCoverFlowProps> = ({
             totalDx = event.clientX - dragStart.current.x;
           }
 
-          settleInDirection(totalDx);
+          if (hasMovedSignificant.current) {
+            settleInDirection(totalDx, dragVelocity.current);
+          } else {
+            targetPos.current = Math.round(currentPos.current);
+            startGlide();
+          }
           dragStart.current = null;
           dragPrev.current = null;
         }}
