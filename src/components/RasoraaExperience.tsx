@@ -491,14 +491,14 @@ export const RasoraaExperience: React.FC = () => {
           <div className="grid lg:grid-cols-12 gap-16 items-center">
             {/* Story & Manifesto */}
             <div className="lg:col-span-6 space-y-6 sm:space-y-7">
-              <span className="text-[#EDE8D4] text-[10.5px] sm:text-[11px] font-mono tracking-[0.28em] uppercase">
+              <span className="text-[#75572B] text-[10.5px] sm:text-[11px] font-mono tracking-[0.28em] uppercase">
                 01 / Our Philosophy
               </span>
 
-              <h2 className="font-serif text-2xl sm:text-3.5xl lg:text-[38px] font-light text-white leading-[1.18] tracking-tight">
+              <h2 className="font-serif text-2xl sm:text-3.5xl lg:text-[38px] font-light text-[#26352B] leading-[1.18] tracking-tight">
                 Purity Decreed by Lineage.{' '}
                 <br />
-                <span className="italic text-[#EDE8D4]">Mastery Forged in Fire.</span>
+                <span className="italic text-[#1B512D]">Mastery Forged in Fire.</span>
               </h2>
 
               <p className="font-serif italic text-[14.5px] sm:text-base text-[#C5A880] font-light border-l border-[#C5A880]/40 pl-4 sm:pl-5 leading-relaxed">
@@ -515,22 +515,22 @@ export const RasoraaExperience: React.FC = () => {
               </div>
 
               {/* 4 Quiet Pillars */}
-              <div className="grid grid-cols-2 gap-4 sm:gap-5 pt-3 border-t border-[#EDE8D4]/15">
+              <div className="grid grid-cols-2 gap-4 sm:gap-5 pt-3 border-t border-[#26352B]/15">
                 <div>
-                  <span className="text-white block font-serif text-[15px] sm:text-base font-light">100% Shuddh</span>
-                  <span className="text-[11px] sm:text-xs text-[#E3DECA] font-light leading-snug block mt-0.5">Zero animal derivatives, enzymes, or compromises</span>
+                  <span className="text-[#26352B] block font-serif text-[15px] sm:text-base font-medium">100% Shuddh</span>
+                  <span className="text-[11px] sm:text-xs text-[#465347] font-light leading-snug block mt-0.5">Zero animal derivatives, enzymes, or compromises</span>
                 </div>
                 <div>
-                  <span className="text-[#EDE8D4] block font-serif text-[15px] sm:text-base font-light">Strict Jain Hearth</span>
-                  <span className="text-[11px] sm:text-xs text-[#E3DECA] font-light leading-snug block mt-0.5">Dedicated root-free stations &amp; pure brass cookware</span>
+                  <span className="text-[#26352B] block font-serif text-[15px] sm:text-base font-medium">Strict Jain Hearth</span>
+                  <span className="text-[11px] sm:text-xs text-[#465347] font-light leading-snug block mt-0.5">Dedicated root-free stations &amp; pure brass cookware</span>
                 </div>
                 <div>
-                  <span className="text-white block font-serif text-[15px] sm:text-base font-light">16-Hour Dum</span>
-                  <span className="text-[11px] sm:text-xs text-[#E3DECA] font-light leading-snug block mt-0.5">Earthen clay handis sealed under smoldering sal wood</span>
+                  <span className="text-[#26352B] block font-serif text-[15px] sm:text-base font-medium">16-Hour Dum</span>
+                  <span className="text-[11px] sm:text-xs text-[#465347] font-light leading-snug block mt-0.5">Earthen clay handis sealed under smoldering sal wood</span>
                 </div>
                 <div>
-                  <span className="text-[#EDE8D4] block font-serif text-[15px] sm:text-base font-light">A2 Gir Cow Butter</span>
-                  <span className="text-[11px] sm:text-xs text-[#E3DECA] font-light leading-snug block mt-0.5">Hand-churned bilona ghee from indigenous Vedic cows</span>
+                  <span className="text-[#26352B] block font-serif text-[15px] sm:text-base font-medium">A2 Gir Cow Butter</span>
+                  <span className="text-[11px] sm:text-xs text-[#465347] font-light leading-snug block mt-0.5">Hand-churned bilona ghee from indigenous Vedic cows</span>
                 </div>
               </div>
             </div>
@@ -551,8 +551,8 @@ export const RasoraaExperience: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           {/* Section Header */}
           <div className="text-center max-w-3xl mx-auto mb-12 space-y-4">
-            <span className="text-[#EDE8D4] text-xs font-sans tracking-[0.28em] uppercase inline-flex items-center gap-2">
-              <BookOpen size={14} className="text-[#EDE8D4]" />
+            <span className="text-[#75572B] text-xs font-sans tracking-[0.28em] uppercase inline-flex items-center gap-2 font-medium">
+              <BookOpen size={14} className="text-[#75572B]" />
               <span>02 / The Imperial Folio</span>
             </span>
             <h2 className="font-serif text-4xl sm:text-6xl font-light text-white tracking-tight">
@@ -596,13 +596,13 @@ export const RasoraaExperience: React.FC = () => {
 
         <div className="relative z-10">
           <div className="max-w-3xl mx-auto px-4 sm:px-6 text-center mb-10 sm:mb-14 space-y-4">
-            <span className="text-[#EDE8D4] text-xs font-sans tracking-[0.28em] uppercase">
+            <span className="text-[#75572B] text-xs font-sans tracking-[0.28em] uppercase font-medium">
               03 / Visual Chronicles
             </span>
             <h2 className="font-serif text-4xl sm:text-6xl font-light text-[#26352B]">
               The Alchemy of Living Fire
             </h2>
-            <p className="text-[#E3DECA] text-sm sm:text-base font-light leading-relaxed">
+            <p className="text-[#465347] text-sm sm:text-base font-light leading-relaxed">
               A photographic study of smoldering sal wood coals, hand-hammered brass handis, and the pure quietude of our dining salons.
             </p>
           </div>

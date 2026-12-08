@@ -206,10 +206,10 @@ export const FloatingHeroShowcase: React.FC<FloatingHeroShowcaseProps> = ({ onSe
             transition={{ duration: 0.35 }}
             className="flex flex-col items-start"
           >
-            <span className="text-[9.5px] sm:text-[10.5px] font-mono tracking-[0.28em] text-[#EDE8D4] uppercase">
+            <span className="text-[9.5px] sm:text-[10.5px] font-mono tracking-[0.28em] text-[#1B512D] font-medium uppercase">
               {currentDish.badge}
             </span>
-            <div className="w-10 sm:w-12 h-[1px] bg-[#EDE8D4]/70 mt-1" />
+            <div className="w-10 sm:w-12 h-[1px] bg-[#1B512D]/45 mt-1" />
           </motion.div>
         </AnimatePresence>
       </div>
@@ -307,7 +307,7 @@ export const FloatingHeroShowcase: React.FC<FloatingHeroShowcaseProps> = ({ onSe
             className="space-y-1 sm:space-y-1.5"
           >
             {/* Category Eyebrow */}
-            <span className="text-[9.5px] sm:text-[10px] font-mono tracking-[0.24em] text-[#EDE8D4] uppercase block">
+            <span className="text-[9.5px] sm:text-[10px] font-mono tracking-[0.24em] text-[#75572B] font-medium uppercase block">
               {currentDish.discipline}
             </span>
 

@@ -1811,7 +1811,11 @@ body {
 .rasoraa-experience > div[class*="border-y"][class*="bg-[#050906]"] { background: #e4d9bc !important; border-color: #d5c7a6 !important; color: #26352b !important; }
 .rasoraa-experience > div[class*="border-y"][class*="bg-[#050906]"] :is(span,p) { color: #465347 !important; }
 .rasoraa-experience > footer { background: #e4d9bc !important; border-color: #d5c7a6 !important; color: #26352b !important; }
+.rasoraa-experience > footer h4 { color: #26352b !important; }
 .rasoraa-experience > footer :is(p,span,a,small) { color: #465347 !important; }
+.rasoraa-experience > section#gallery > div > div:first-child h2 { color: #26352b !important; }
+.rasoraa-experience > section#gallery > div > div:first-child p { color: #465347 !important; }
+.rasoraa-experience > section#gallery > div > div:first-child > span { color: #75572b !important; }
 .rasoraa-experience > footer a[class*="bg-gradient-to-r"] { color: #f8f3e5 !important; }
 section.relative[class*="bg-slate-950"][class*="text-white"] { background: #e4d9bc !important; color: #26352b !important; }
 section.relative[class*="bg-slate-950"][class*="text-white"] :is(h1,h2,p,span) { color: #26352b !important; }
@@ -1830,19 +1834,22 @@ footer[class*="bg-[#e4d9bc]"] a:hover { color: #1b512d !important; }
 .culinary-time-capsule .text-neutral-400 { color: #e2cca6 !important; }
 .rasoraa-experience > section#hero .hero-dish-selector span { color: #faf8f5 !important; }
 
-/* Ensure dark olive cards keep crisp white/cream text */
-.rasoraa-experience .sanctuary-suite-card > form > h3,
-.rasoraa-experience .sanctuary-suite-card > form > div > label,
-.rasoraa-experience .sanctuary-suite-card > form > div > div > label,
-.rasoraa-experience .sanctuary-suite-card > form > div > div > div > label,
-.rasoraa-experience .sanctuary-suite-card .suite-light-text {
+/* Ensure dark olive cards keep crisp white/cream text (higher specificity than section[id]:not(#gallery)) */
+.rasoraa-experience > section#contact .sanctuary-suite-card > form > h3,
+.rasoraa-experience > section#contact .sanctuary-suite-card > form > div > label,
+.rasoraa-experience > section#contact .sanctuary-suite-card > form > div > div > label,
+.rasoraa-experience > section#contact .sanctuary-suite-card > form > div > div > div > label,
+.rasoraa-experience > section#contact .sanctuary-suite-card .suite-light-text {
   color: #faf8f5 !important;
 }
-.rasoraa-experience .sanctuary-suite-card .suite-muted-text {
+.rasoraa-experience > section#contact .sanctuary-suite-card .suite-muted-text {
   color: #ede8d4 !important;
 }
-.rasoraa-experience .pledge-card,
-.rasoraa-experience .pledge-card :is(span, p) {
+.rasoraa-experience > section#contact .sanctuary-suite-card .bg-\[\#f3ecd9\] :is(span, label, p) {
+  color: #26352b !important;
+}
+.rasoraa-experience > section#menu div.pledge-card,
+.rasoraa-experience > section#menu div.pledge-card :is(span, p) {
   color: #faf8f5 !important;
 }
 
