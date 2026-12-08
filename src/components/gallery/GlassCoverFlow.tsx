@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import './glass-cover-flow.css';
 
@@ -65,12 +65,9 @@ export const GlassCoverFlow: React.FC<GlassCoverFlowProps> = ({
     return ((Math.round(idx) % n) + n) % n;
   }, []);
 
-  // 3D Card transforms
-  const renderCards = useCallback(
-    (pos: number, pointer = pointerCoord.current) => {
-      const stageEl = stageRef.current;
-      const stageW = stageEl ? stageEl.clientWidth : (typeof window !== 'undefined' ? window.innerWidth : 1000);
-
+  // Pure helper to compute 3D card styles consistently for both initial render and rAF updates
+  const computeCardStyle = useCallback(
+    (index: number, pos: number, stageW: number, pointer: { x: number; y: number }) => {
       const isMobile = stageW < 640;
       const isTablet = stageW >= 640 && stageW < 1024;
 
@@ -79,40 +76,56 @@ export const GlassCoverFlow: React.FC<GlassCoverFlowProps> = ({
       const zBase = isMobile ? 70 : isTablet ? 100 : 130;
       const zStep = isMobile ? 22 : isTablet ? 28 : 34;
 
-      cardRefs.current.forEach((card, index) => {
-        if (!card) return;
+      const raw = index - pos;
+      let offset = ((raw % total) + total) % total;
+      if (offset > total / 2) offset -= total;
 
-        const raw = index - pos;
-        let offset = ((raw % total) + total) % total;
-        if (offset > total / 2) offset -= total;
+      const side = offset < 0 ? -1 : 1;
+      const abs = Math.abs(offset);
+      const nearCenter = abs < 0.5;
 
-        const side = offset < 0 ? -1 : 1;
-        const abs = Math.abs(offset);
-        const nearCenter = abs < 0.5;
+      const sideProgress = Math.min(abs, 1);
+      const centerEase = 1 - sideProgress;
+      const breathe = centerEase * centerEase * (3 - 2 * centerEase);
+      const rotateProgress = sideProgress * sideProgress * (3 - 2 * sideProgress);
+      const extraTilt = Math.max(0, abs - 1) * 1.5;
 
-        // Smooth Hermite curves without angle kinks
-        const sideProgress = Math.min(abs, 1);
-        const centerEase = 1 - sideProgress;
-        const breathe = centerEase * centerEase * (3 - 2 * centerEase);
-        const rotateProgress = sideProgress * sideProgress * (3 - 2 * sideProgress);
-        const extraTilt = Math.max(0, abs - 1) * 1.5;
+      const xBase = abs < 1 ? abs * step1 : step1 + (abs - 1) * step2;
+      const x = side * xBase + pointer.x * (nearCenter ? 8 : 10);
+      const y = abs * 3.5 + pointer.y * (nearCenter ? 3 : 4);
+      const rotate = side * (-56 * rotateProgress - extraTilt) + pointer.x * (nearCenter ? -1.0 : -0.6);
+      const scale = 0.90 + breathe * 0.12 - Math.max(0, abs - 1) * 0.02;
+      const opacity = abs > 4.5 ? 0 : Math.max(0.28, 1 - abs * 0.11);
+      const filter = abs > 3.5 ? 'blur(3px)' : abs > 2.5 ? 'blur(1.5px)' : 'none';
 
-        const xBase = abs < 1 ? abs * step1 : step1 + (abs - 1) * step2;
-        const x = side * xBase + pointer.x * (nearCenter ? 8 : 10);
-        const y = abs * 3.5 + pointer.y * (nearCenter ? 3 : 4);
-        const rotate = side * (-56 * rotateProgress - extraTilt) + pointer.x * (nearCenter ? -1.0 : -0.6);
-        const scale = 0.90 + breathe * 0.12 - Math.max(0, abs - 1) * 0.02;
-        const opacity = abs > 4.5 ? 0 : Math.max(0.28, 1 - abs * 0.11);
-        const blur = abs > 3.5 ? 'blur(3px)' : abs > 2.5 ? 'blur(1.5px)' : 'none';
-
-        card.style.transform = `translate3d(${x}px, ${y}px, ${zBase - abs * zStep}px) rotateY(${rotate}deg) scale(${scale})`;
-        card.style.zIndex = String(Math.max(1, 50 - Math.round(abs * 5)));
-        card.style.filter = blur;
-        card.style.opacity = String(opacity);
-        card.style.pointerEvents = abs > 3.5 ? 'none' : 'auto';
-      });
+      return {
+        transform: `translate3d(${x}px, ${y}px, ${zBase - abs * zStep}px) rotateY(${rotate}deg) scale(${scale})`,
+        zIndex: Math.max(1, 50 - Math.round(abs * 5)),
+        filter,
+        opacity,
+        pointerEvents: (abs > 3.5 ? 'none' : 'auto') as React.CSSProperties['pointerEvents'],
+      };
     },
     [total]
+  );
+
+  // 3D Card transforms
+  const renderCards = useCallback(
+    (pos: number, pointer = pointerCoord.current) => {
+      const stageEl = stageRef.current;
+      const stageW = stageEl ? stageEl.clientWidth : (typeof window !== 'undefined' ? window.innerWidth : 1000);
+
+      cardRefs.current.forEach((card, index) => {
+        if (!card) return;
+        const s = computeCardStyle(index, pos, stageW, pointer);
+        card.style.transform = s.transform;
+        card.style.zIndex = String(s.zIndex);
+        card.style.filter = s.filter;
+        card.style.opacity = String(s.opacity);
+        card.style.pointerEvents = s.pointerEvents || 'auto';
+      });
+    },
+    [computeCardStyle]
   );
 
   // Pure critically-damped smooth glide — ZERO oscillation, ZERO bounce, frame-rate independent
@@ -266,8 +279,9 @@ export const GlassCoverFlow: React.FC<GlassCoverFlowProps> = ({
     return () => window.removeEventListener('resize', handleResize);
   }, [renderCards]);
 
-  // Initialize
-  useEffect(() => {
+  // Initialize synchronously before browser paint so cards never flash stacked at (0,0)
+  useLayoutEffect(() => {
+    cardRefs.current.length = safeItems.length;
     currentPos.current = boundedInitial;
     targetPos.current = boundedInitial;
     renderCards(boundedInitial);
@@ -276,7 +290,7 @@ export const GlassCoverFlow: React.FC<GlassCoverFlowProps> = ({
         window.cancelAnimationFrame(animFrameId.current);
       }
     };
-  }, [boundedInitial, renderCards]);
+  }, [boundedInitial, renderCards, safeItems.length]);
 
   const active = safeItems[activeIndex];
 
@@ -408,6 +422,8 @@ export const GlassCoverFlow: React.FC<GlassCoverFlowProps> = ({
             let offset = ((raw % total) + total) % total;
             if (offset > total / 2) offset -= total;
             const nearCenter = Math.abs(offset) < 0.5;
+            const stageW = stageRef.current?.clientWidth || (typeof window !== 'undefined' ? window.innerWidth : 1200);
+            const initialStyle = computeCardStyle(index, currentPos.current, stageW, pointerCoord.current);
 
             return (
               <button
@@ -416,6 +432,7 @@ export const GlassCoverFlow: React.FC<GlassCoverFlowProps> = ({
                   cardRefs.current[index] = node;
                 }}
                 className={`rasoraa-cover-card ${nearCenter ? 'rasoraa-cover-card--center' : ''}`}
+                style={initialStyle}
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
