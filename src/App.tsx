@@ -30,7 +30,6 @@ const InnerPageLayout: React.FC = () => {
 export const App: React.FC = () => {
   const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
   const isAdminSubdomain = hostname.startsWith('admin.');
-  const isLocalDev = hostname === 'localhost' || hostname === '127.0.0.1';
 
   const [showConstructionNotice, setShowConstructionNotice] = React.useState(
     () =>
@@ -61,7 +60,7 @@ export const App: React.FC = () => {
         <Route path="/order" element={<QRMenuOrderPage />} />
         <Route path="/online-order" element={<QRMenuOrderPage online />} />
         <Route path="/qr-codes" element={<TableQrCodesPage />} />
-        {isLocalDev && <Route path="/owner-portal" element={<StaffPage />} />}
+        <Route path="/owner-portal" element={<StaffPage />} />
 
         {/* 5-Step Dedicated Table Reservation Suite */}
         <Route path="/reservations" element={<ReservationsPage />} />
