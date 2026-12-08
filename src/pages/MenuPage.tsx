@@ -9,6 +9,7 @@ type LiveMenuItem = {
   name: string;
   description?: string | null;
   currentPricePaise: number;
+  imageUrl?: string | null;
 };
 
 type LiveMenuCategory = {
@@ -76,11 +77,20 @@ export const MenuPage: React.FC = () => {
                 <ul className="divide-y divide-[#e2d8c2]">
                   {cat.items.map((item) => (
                     <li key={item.id} className="flex items-start justify-between gap-3 py-2.5 text-sm">
-                      <div>
-                        <p className="font-medium text-[#26352b]">{item.name}</p>
-                        {item.description && (
-                          <p className="mt-0.5 text-xs text-[#596052]">{item.description}</p>
+                      <div className="flex items-start gap-3">
+                        {item.imageUrl && (
+                          <img
+                            src={item.imageUrl}
+                            alt={item.name}
+                            className="h-12 w-12 shrink-0 rounded-lg border border-[#d5c7a6] object-cover"
+                          />
                         )}
+                        <div>
+                          <p className="font-medium text-[#26352b]">{item.name}</p>
+                          {item.description && (
+                            <p className="mt-0.5 text-xs text-[#596052]">{item.description}</p>
+                          )}
+                        </div>
                       </div>
                       <span className="shrink-0 font-mono font-semibold text-[#1b512d]">
                         {formatRupees(item.currentPricePaise)}

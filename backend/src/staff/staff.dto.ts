@@ -67,6 +67,10 @@ export class CreateMenuItemDto {
   @IsArray()
   @IsString({ each: true })
   dietaryTags?: string[];
+
+  @IsOptional()
+  @IsString()
+  imageUrl?: string | null;
 }
 
 export class UpdateMenuItemDto {
@@ -97,6 +101,10 @@ export class UpdateMenuItemDto {
   @IsArray()
   @IsString({ each: true })
   dietaryTags?: string[];
+
+  @IsOptional()
+  @IsString()
+  imageUrl?: string | null;
 }
 
 export class CreateTableDto {
@@ -134,4 +142,89 @@ export class UpdateTableDto {
 export class MoveDirectionDto {
   @IsEnum(['UP', 'DOWN'])
   direction!: 'UP' | 'DOWN';
+}
+
+export class CreateShowcaseCardDto {
+  @IsEnum(['HERO', 'GALLERY'])
+  placement!: 'HERO' | 'GALLERY';
+
+  @IsString()
+  @IsNotEmpty()
+  title!: string;
+
+  @IsOptional()
+  @IsString()
+  shortName?: string;
+
+  @IsOptional()
+  @IsString()
+  badge?: string;
+
+  @IsString()
+  @IsNotEmpty()
+  category!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  subtitle!: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  priceRupees?: number;
+
+  @IsString()
+  @IsNotEmpty()
+  imageUrl!: string;
+
+  @IsOptional()
+  @IsBoolean()
+  isJain?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  isSignature?: boolean;
+}
+
+export class UpdateShowcaseCardDto {
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  title?: string;
+
+  @IsOptional()
+  @IsString()
+  shortName?: string;
+
+  @IsOptional()
+  @IsString()
+  badge?: string;
+
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  category?: string;
+
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  subtitle?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  priceRupees?: number;
+
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  imageUrl?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  isJain?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  isSignature?: boolean;
 }

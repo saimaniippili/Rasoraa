@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Maximize2 } from 'lucide-react';
+import { apiRequest } from '../../lib/api';
 
 export interface FloatingHeroDish {
   id: string;
@@ -60,6 +61,7 @@ interface FloatingHeroShowcaseProps {
 }
 
 export const FloatingHeroShowcase: React.FC<FloatingHeroShowcaseProps> = ({ onSelectDish }) => {
+  const [dishes, setDishes] = useState<FloatingHeroDish[]>(HERO_FLOATING_DISHES);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [direction, setDirection] = useState<1 | -1>(1);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
@@ -67,16 +69,51 @@ export const FloatingHeroShowcase: React.FC<FloatingHeroShowcaseProps> = ({ onSe
   // Drag tracking to prevent opening lightbox on swipe gestures
   const isDraggingRef = useRef(false);
 
-  const total = HERO_FLOATING_DISHES.length;
-  const currentDish = HERO_FLOATING_DISHES[currentIndex];
+  useEffect(() => {
+    apiRequest<
+      {
+        id: string;
+        title: string;
+        shortName?: string | null;
+        badge?: string | null;
+        category: string;
+        subtitle: string;
+        priceRupees?: number | null;
+        imageUrl: string;
+      }[]
+    >('/showcase?placement=HERO')
+      .then((rows) => {
+        if (Array.isArray(rows) && rows.length > 0) {
+          setDishes(
+            rows.map((r, idx) => ({
+              id: String(idx + 1).padStart(2, '0'),
+              shortName: r.shortName || r.title.split(' ')[0],
+              title: r.title,
+              subtitle: r.subtitle,
+              discipline: r.category.toUpperCase(),
+              origin: 'Rasoraa Kitchen',
+              image: r.imageUrl,
+              thumb: r.imageUrl,
+              price: r.priceRupees ? `₹${r.priceRupees}` : '₹369',
+              badge: r.badge || 'IMPERIAL SIGNATURE',
+            }))
+          );
+          setCurrentIndex(0);
+        }
+      })
+      .catch(() => undefined);
+  }, []);
+
+  const total = dishes.length || 1;
+  const currentDish = dishes[currentIndex] || dishes[0];
 
   const changeDish = useCallback(
     (newIndex: number, newDirection: 1 | -1) => {
       setDirection(newDirection);
       setCurrentIndex(newIndex);
-      onSelectDish?.(HERO_FLOATING_DISHES[newIndex]);
+      if (dishes[newIndex]) onSelectDish?.(dishes[newIndex]);
     },
-    [onSelectDish]
+    [dishes, onSelectDish]
   );
 
   const handleNext = useCallback(() => {
@@ -296,8 +333,8 @@ export const FloatingHeroShowcase: React.FC<FloatingHeroShowcaseProps> = ({ onSe
       </div>
 
       {/* â”€â”€â”€ Swipe Selector Capsule Row â”€â”€â”€ */}
-      <div className="w-full px-2 sm:px-4 mt-4 sm:mt-6 flex items-center justify-center gap-2.5 sm:gap-3">
-        {HERO_FLOATING_DISHES.map((dish, idx) => {
+      <div className="w-full px-2 sm:px-4 mt-4 sm:mt-6 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
+        {dishes.map((dish, idx) => {
           const isActive = currentIndex === idx;
           return (
             <button

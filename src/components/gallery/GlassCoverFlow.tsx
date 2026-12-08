@@ -8,6 +8,7 @@ export interface CoverFlowItem {
   category: string;
   subtitle: string;
   image: string;
+  priceRupees?: number | null;
   palette?: [string, string] | string[];
   isJain?: boolean;
   isSignature?: boolean;

@@ -274,6 +274,39 @@ export const RasoraaExperience: React.FC = () => {
 
   // Dish Detail Lightbox Preview
   const [previewDish, setPreviewDish] = useState<MenuItem | null>(null);
+  const [galleryItems, setGalleryItems] = useState<CoverFlowItem[]>(GALLERY_ITEMS);
+
+  useEffect(() => {
+    apiRequest<
+      {
+        id: string;
+        title: string;
+        category: string;
+        subtitle: string;
+        priceRupees?: number | null;
+        imageUrl: string;
+        isJain: boolean;
+        isSignature: boolean;
+      }[]
+    >('/showcase?placement=GALLERY')
+      .then((rows) => {
+        if (Array.isArray(rows) && rows.length > 0) {
+          setGalleryItems(
+            rows.map((r) => ({
+              id: r.id,
+              title: r.title,
+              category: r.category,
+              subtitle: r.subtitle,
+              image: r.imageUrl,
+              priceRupees: r.priceRupees ?? undefined,
+              isJain: r.isJain,
+              isSignature: r.isSignature,
+            }))
+          );
+        }
+      })
+      .catch(() => undefined);
+  }, []);
   const [bookedTableCode, setBookedTableCode] = useState<string>('');
   const [bookingBusy, setBookingBusy] = useState(false);
   const [bookingError, setBookingError] = useState('');
@@ -577,7 +610,7 @@ export const RasoraaExperience: React.FC = () => {
           {/* Liquid Glass 3D Cover Flow Showcase - Naturally floating directly on the page */}
           <div className="w-full">
             <GlassCoverFlow
-              items={GALLERY_ITEMS}
+              items={galleryItems}
               initialIndex={1}
               onSelect={(item) => {
                 const found = OFFICIAL_DISHES.find(
@@ -585,14 +618,14 @@ export const RasoraaExperience: React.FC = () => {
                     d.name.toLowerCase().includes(item.title.toLowerCase()) ||
                     item.title.toLowerCase().includes(d.name.toLowerCase())
                 );
-                if (found) {
+                if (found && !item.priceRupees) {
                   setPreviewDish(found);
                 } else {
                   setPreviewDish({
                     id: item.id,
                     name: item.title,
                     category: item.category as any,
-                    price: 495,
+                    price: item.priceRupees ?? found?.price ?? 495,
                     description: item.subtitle,
                     origin: 'Heritage Town, Pondicherry',
                     isJain: Boolean(item.isJain),

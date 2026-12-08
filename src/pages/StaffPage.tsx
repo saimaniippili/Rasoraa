@@ -5,6 +5,7 @@ import {
   UtensilsCrossed,
   QrCode,
   CalendarCheck,
+  Images,
   Plus,
   Pencil,
   Trash2,
@@ -16,6 +17,7 @@ import {
   ArrowDown,
   Lock,
   LogOut,
+  Upload,
 } from 'lucide-react';
 import { apiRequest, formatRupees } from '../lib/api';
 
@@ -49,6 +51,7 @@ type Dish = {
   categoryId: string;
   name: string;
   description?: string | null;
+  imageUrl?: string | null;
   isAvailable: boolean;
   currentPricePaise: number;
   sortOrder: number;
@@ -61,9 +64,50 @@ type RestaurantTable = {
   capacity: number;
   isActive: boolean;
 };
+type ShowcaseCard = {
+  id: string;
+  placement: 'HERO' | 'GALLERY';
+  title: string;
+  shortName?: string | null;
+  badge?: string | null;
+  category: string;
+  subtitle: string;
+  priceRupees?: number | null;
+  imageUrl: string;
+  isJain: boolean;
+  isSignature: boolean;
+  sortOrder: number;
+};
 
 const orderStatuses = ['CONFIRMED', 'PREPARING', 'READY', 'OUT_FOR_DELIVERY', 'COMPLETED', 'CANCELLED'];
 const reservationStatuses = ['CONFIRMED', 'SEATED', 'COMPLETED', 'CANCELLED', 'NO_SHOW'];
+
+async function readImageAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Could not read image file.'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => resolve(String(reader.result));
+      img.onload = () => {
+        const maxDim = 1200;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const w = Math.round(img.width * scale);
+        const h = Math.round(img.height * scale);
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return resolve(String(reader.result));
+        ctx.drawImage(img, 0, 0, w, h);
+        const mime = file.type === 'image/png' || file.type === 'image/webp' ? 'image/webp' : 'image/jpeg';
+        resolve(canvas.toDataURL(mime, 0.85));
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
 export const StaffPage: React.FC = () => {
   const [authorized, setAuthorized] = useState<boolean | null>(null);
@@ -72,13 +116,14 @@ export const StaffPage: React.FC = () => {
   const [loginError, setLoginError] = useState('');
   const [loginBusy, setLoginBusy] = useState(false);
 
-  const [tab, setTab] = useState<'orders' | 'menu' | 'qr' | 'reservations'>('orders');
+  const [tab, setTab] = useState<'orders' | 'menu' | 'carousels' | 'qr' | 'reservations'>('orders');
   const [orders, setOrders] = useState<Order[]>([]);
   const [orderChannelFilter, setOrderChannelFilter] = useState<'ALL' | 'DINE_IN_QR' | 'ONLINE_DELIVERY'>('ALL');
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [dishes, setDishes] = useState<Dish[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [tables, setTables] = useState<RestaurantTable[]>([]);
+  const [showcaseCards, setShowcaseCards] = useState<ShowcaseCard[]>([]);
 
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -93,9 +138,27 @@ export const StaffPage: React.FC = () => {
     categoryId: '',
     priceRupees: '',
     description: '',
+    imageUrl: '',
     isAvailable: true,
   });
   const [newCategoryName, setNewCategoryName] = useState('');
+
+  // Carousel Add/Edit Modal State
+  const [carouselPlacement, setCarouselPlacement] = useState<'HERO' | 'GALLERY'>('GALLERY');
+  const [editingCard, setEditingCard] = useState<ShowcaseCard | null>(null);
+  const [showCardForm, setShowCardForm] = useState(false);
+  const [cardForm, setCardForm] = useState({
+    placement: 'GALLERY' as 'HERO' | 'GALLERY',
+    title: '',
+    shortName: '',
+    badge: '',
+    category: '',
+    subtitle: '',
+    priceRupees: '',
+    imageUrl: '',
+    isJain: true,
+    isSignature: false,
+  });
 
   // New Table Form State
   const [newTableCode, setNewTableCode] = useState('');
@@ -105,22 +168,31 @@ export const StaffPage: React.FC = () => {
     setLoading(true);
     setError('');
     try {
-      const [ordersRes, reservationsRes, dishesRes, categoriesRes, tablesRes] = await Promise.all([
-        apiRequest<Order[]>('/staff/orders'),
-        apiRequest<Reservation[]>('/staff/reservations'),
-        apiRequest<Dish[]>('/staff/menu-items'),
-        apiRequest<Category[]>('/staff/menu-categories'),
-        apiRequest<RestaurantTable[]>('/staff/tables'),
-      ]);
+      const [ordersRes, reservationsRes, dishesRes, categoriesRes, tablesRes, showcaseRes] =
+        await Promise.all([
+          apiRequest<Order[]>('/staff/orders'),
+          apiRequest<Reservation[]>('/staff/reservations'),
+          apiRequest<Dish[]>('/staff/menu-items'),
+          apiRequest<Category[]>('/staff/menu-categories'),
+          apiRequest<RestaurantTable[]>('/staff/tables'),
+          apiRequest<ShowcaseCard[]>('/staff/showcase'),
+        ]);
       setOrders(ordersRes);
       setReservations(reservationsRes);
       setDishes(dishesRes);
       setCategories(categoriesRes);
       setTables(tablesRes);
+      setShowcaseCards(showcaseRes);
       setAuthorized(true);
     } catch (reason) {
       const msg = reason instanceof Error ? reason.message : 'Could not load admin dashboard.';
-      if (msg.includes('401') || msg.includes('403') || msg.toLowerCase().includes('unauthorized') || msg.toLowerCase().includes('staff access') || msg.toLowerCase().includes('sign in')) {
+      if (
+        msg.includes('401') ||
+        msg.includes('403') ||
+        msg.toLowerCase().includes('unauthorized') ||
+        msg.toLowerCase().includes('staff access') ||
+        msg.toLowerCase().includes('sign in')
+      ) {
         setAuthorized(false);
       } else {
         setError(msg);
@@ -160,6 +232,7 @@ export const StaffPage: React.FC = () => {
     setCategories([]);
     setTables([]);
     setReservations([]);
+    setShowcaseCards([]);
   }
 
   async function patchAndReload(path: string, body: object, successMsg = 'Saved & synced to main site.') {
@@ -181,6 +254,7 @@ export const StaffPage: React.FC = () => {
       categoryId: categories[0]?.id || '',
       priceRupees: '',
       description: '',
+      imageUrl: '',
       isAvailable: true,
     });
     setShowDishForm(true);
@@ -193,6 +267,7 @@ export const StaffPage: React.FC = () => {
       categoryId: dish.categoryId || dish.category.id,
       priceRupees: String(Math.round(dish.currentPricePaise / 100)),
       description: dish.description || '',
+      imageUrl: dish.imageUrl || '',
       isAvailable: dish.isAvailable,
     });
     setShowDishForm(true);
@@ -208,30 +283,26 @@ export const StaffPage: React.FC = () => {
       return;
     }
     try {
+      const payload = {
+        name: dishForm.name.trim(),
+        categoryId: dishForm.categoryId,
+        priceRupees: price,
+        description: dishForm.description.trim(),
+        imageUrl: dishForm.imageUrl.trim(),
+        isAvailable: dishForm.isAvailable,
+      };
       if (editingDish) {
         await apiRequest(`/staff/menu-items/${editingDish.id}`, {
           method: 'PATCH',
-          body: JSON.stringify({
-            name: dishForm.name.trim(),
-            categoryId: dishForm.categoryId,
-            priceRupees: price,
-            description: dishForm.description.trim(),
-            isAvailable: dishForm.isAvailable,
-          }),
+          body: JSON.stringify(payload),
         });
-        setNotice(`Updated "${dishForm.name.trim()}" — live on main site.`);
+        setNotice(`Updated "${payload.name}" — live on main site.`);
       } else {
         await apiRequest('/staff/menu-items', {
           method: 'POST',
-          body: JSON.stringify({
-            name: dishForm.name.trim(),
-            categoryId: dishForm.categoryId,
-            priceRupees: price,
-            description: dishForm.description.trim(),
-            isAvailable: dishForm.isAvailable,
-          }),
+          body: JSON.stringify(payload),
         });
-        setNotice(`Added "${dishForm.name.trim()}" — live on main site.`);
+        setNotice(`Added "${payload.name}" — live on main site.`);
       }
       setShowDishForm(false);
       await load();
@@ -280,6 +351,102 @@ export const StaffPage: React.FC = () => {
     }
   }
 
+  function openCreateCard() {
+    setEditingCard(null);
+    setCardForm({
+      placement: carouselPlacement,
+      title: '',
+      shortName: '',
+      badge: carouselPlacement === 'HERO' ? 'IMPERIAL SIGNATURE' : '',
+      category: '',
+      subtitle: '',
+      priceRupees: '399',
+      imageUrl: '/dish-tandoor.jpg',
+      isJain: true,
+      isSignature: false,
+    });
+    setShowCardForm(true);
+  }
+
+  function openEditCard(card: ShowcaseCard) {
+    setEditingCard(card);
+    setCardForm({
+      placement: card.placement,
+      title: card.title,
+      shortName: card.shortName || '',
+      badge: card.badge || '',
+      category: card.category,
+      subtitle: card.subtitle,
+      priceRupees: card.priceRupees ? String(card.priceRupees) : '',
+      imageUrl: card.imageUrl,
+      isJain: card.isJain,
+      isSignature: card.isSignature,
+    });
+    setShowCardForm(true);
+  }
+
+  async function saveCard(event: React.FormEvent) {
+    event.preventDefault();
+    setError('');
+    setNotice('');
+    if (!cardForm.title.trim() || !cardForm.category.trim() || !cardForm.subtitle.trim() || !cardForm.imageUrl.trim()) {
+      setError('Title, category, description, and image are required.');
+      return;
+    }
+    const priceNum = cardForm.priceRupees.trim() ? Number(cardForm.priceRupees) : undefined;
+    try {
+      if (editingCard) {
+        await apiRequest(`/staff/showcase/${editingCard.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({
+            title: cardForm.title.trim(),
+            shortName: cardForm.shortName.trim(),
+            badge: cardForm.badge.trim(),
+            category: cardForm.category.trim(),
+            subtitle: cardForm.subtitle.trim(),
+            ...(priceNum ? { priceRupees: priceNum } : {}),
+            imageUrl: cardForm.imageUrl.trim(),
+            isJain: cardForm.isJain,
+            isSignature: cardForm.isSignature,
+          }),
+        });
+        setNotice(`Updated carousel card "${cardForm.title.trim()}" — live on main site.`);
+      } else {
+        await apiRequest('/staff/showcase', {
+          method: 'POST',
+          body: JSON.stringify({
+            placement: cardForm.placement,
+            title: cardForm.title.trim(),
+            shortName: cardForm.shortName.trim() || undefined,
+            badge: cardForm.badge.trim() || undefined,
+            category: cardForm.category.trim(),
+            subtitle: cardForm.subtitle.trim(),
+            ...(priceNum ? { priceRupees: priceNum } : {}),
+            imageUrl: cardForm.imageUrl.trim(),
+            isJain: cardForm.isJain,
+            isSignature: cardForm.isSignature,
+          }),
+        });
+        setNotice(`Added carousel card "${cardForm.title.trim()}" — live on main site.`);
+      }
+      setShowCardForm(false);
+      await load();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Failed to save carousel card.');
+    }
+  }
+
+  async function deleteCard(card: ShowcaseCard) {
+    if (!window.confirm(`Delete "${card.title}" from the carousel?`)) return;
+    try {
+      await apiRequest(`/staff/showcase/${card.id}`, { method: 'DELETE' });
+      setNotice(`Removed "${card.title}" from the carousel.`);
+      await load();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Failed to delete card.');
+    }
+  }
+
   async function addTable(event: React.FormEvent) {
     event.preventDefault();
     if (!newTableCode.trim()) return;
@@ -320,10 +487,13 @@ export const StaffPage: React.FC = () => {
     );
   }, [dishes, menuSearch]);
 
+  const activeCarouselCards = useMemo(
+    () => showcaseCards.filter((c) => c.placement === carouselPlacement),
+    [showcaseCards, carouselPlacement]
+  );
+
   const mainOrigin =
-    typeof window !== 'undefined'
-      ? window.location.origin.replace('://admin.', '://')
-      : '';
+    typeof window !== 'undefined' ? window.location.origin.replace('://admin.', '://') : '';
   const qrUrl = (code: string) => `${mainOrigin}/order?table=${encodeURIComponent(code)}`;
   const qrImg = (code: string) =>
     `https://api.qrserver.com/v1/create-qr-code/?size=220x220&format=svg&data=${encodeURIComponent(qrUrl(code))}`;
@@ -400,7 +570,7 @@ export const StaffPage: React.FC = () => {
             </p>
             <h1 className="mt-2 font-serif text-4xl">Admin Dashboard</h1>
             <p className="mt-2 text-sm text-[#596052]">
-              All edits, price updates, deletions, and order changes reflect immediately on the main website.
+              All edits, images, prices, deletions, and carousel changes reflect immediately on the main website.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -452,6 +622,16 @@ export const StaffPage: React.FC = () => {
           >
             <UtensilsCrossed size={15} />
             <span>Menu &amp; Prices ({dishes.length})</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('carousels')}
+            className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-bold uppercase tracking-wider transition-colors ${
+              tab === 'carousels' ? 'bg-[#174f31] text-white' : 'border border-[#cdbb91] bg-[#f8f3e5] text-[#26352b]'
+            }`}
+          >
+            <Images size={15} />
+            <span>Carousels &amp; Images ({showcaseCards.length})</span>
           </button>
           <button
             type="button"
@@ -603,16 +783,15 @@ export const StaffPage: React.FC = () => {
               </section>
             )}
 
-            {/* TAB 2: MENU, PRICES & PUSH UP/DOWN REORDER */}
+            {/* TAB 2: MENU, PRICES, IMAGES & PUSH UP/DOWN */}
             {tab === 'menu' && (
               <section className="space-y-6">
-                {/* Category Order & Management */}
                 <div className="rounded-2xl border border-[#d5c7a6] bg-[#f8f3e5] p-5 sm:p-7">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <h2 className="font-serif text-2xl">Categories (Push Up / Push Down)</h2>
                       <p className="text-xs text-[#596052]">
-                        Reorder menu sections or create/remove categories. Changes reflect immediately on the main site.
+                        Reorder menu sections or create/remove categories.
                       </p>
                     </div>
                     <form onSubmit={createCategory} className="flex gap-2">
@@ -683,13 +862,12 @@ export const StaffPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Dishes & Prices */}
                 <div className="rounded-2xl border border-[#d5c7a6] bg-[#f8f3e5] p-5 sm:p-7">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <h2 className="font-serif text-2xl">Dishes &amp; Prices</h2>
+                      <h2 className="font-serif text-2xl">Dishes, Images &amp; Prices</h2>
                       <p className="text-xs text-[#596052]">
-                        Add, edit, update prices, push up/down within category, toggle availability, or delete.
+                        Add, edit, upload/change/delete dish images, update prices, push up/down, or delete.
                       </p>
                     </div>
                     <button
@@ -717,13 +895,22 @@ export const StaffPage: React.FC = () => {
                         key={dish.id}
                         className="flex flex-wrap items-center justify-between gap-4 py-3.5"
                       >
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-semibold">{dish.name}</p>
-                          <p className="text-xs text-[#596052]">
-                            {dish.category.name} ·{' '}
-                            <strong className="text-[#174f31]">{formatRupees(dish.currentPricePaise)}</strong>
-                            {dish.description ? ` · ${dish.description}` : ''}
-                          </p>
+                        <div className="flex min-w-0 flex-1 items-center gap-3">
+                          {dish.imageUrl && (
+                            <img
+                              src={dish.imageUrl}
+                              alt={dish.name}
+                              className="h-12 w-12 shrink-0 rounded-lg border border-[#d9cba9] object-cover"
+                            />
+                          )}
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold">{dish.name}</p>
+                            <p className="text-xs text-[#596052]">
+                              {dish.category.name} ·{' '}
+                              <strong className="text-[#174f31]">{formatRupees(dish.currentPricePaise)}</strong>
+                              {dish.description ? ` · ${dish.description}` : ''}
+                            </p>
+                          </div>
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2">
@@ -791,7 +978,140 @@ export const StaffPage: React.FC = () => {
               </section>
             )}
 
-            {/* TAB 3: TABLE QR CODE GENERATOR */}
+            {/* TAB 3: CAROUSELS & IMAGES (HERO + 03 / VISUAL CHRONICLES) */}
+            {tab === 'carousels' && (
+              <section className="rounded-2xl border border-[#d5c7a6] bg-[#f8f3e5] p-5 sm:p-7">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-serif text-2xl">Homepage Carousels &amp; Images</h2>
+                    <p className="text-xs text-[#596052]">
+                      Add cards, delete cards, edit images, prices, titles, and descriptions for the Hero Showcase and 03 / Visual Chronicles.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={openCreateCard}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#174f31] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white"
+                  >
+                    <Plus size={15} />
+                    <span>Add Card</span>
+                  </button>
+                </div>
+
+                {/* Placement Switcher */}
+                <div className="mt-4 flex gap-2 text-xs font-semibold">
+                  <button
+                    type="button"
+                    onClick={() => setCarouselPlacement('HERO')}
+                    className={`rounded-full px-4 py-2 ${
+                      carouselPlacement === 'HERO'
+                        ? 'bg-[#174f31] text-white'
+                        : 'border border-[#d9cba9] bg-white text-[#596052]'
+                    }`}
+                  >
+                    Hero Carousel ({showcaseCards.filter((c) => c.placement === 'HERO').length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCarouselPlacement('GALLERY')}
+                    className={`rounded-full px-4 py-2 ${
+                      carouselPlacement === 'GALLERY'
+                        ? 'bg-[#174f31] text-white'
+                        : 'border border-[#d9cba9] bg-white text-[#596052]'
+                    }`}
+                  >
+                    03 / Visual Chronicles Carousel ({showcaseCards.filter((c) => c.placement === 'GALLERY').length})
+                  </button>
+                </div>
+
+                {/* Cards List */}
+                <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {activeCarouselCards.map((card, idx) => (
+                    <article
+                      key={card.id}
+                      className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[#d9cba9] bg-white shadow-sm"
+                    >
+                      <div>
+                        <div className="relative h-44 bg-[#26352b]">
+                          <img
+                            src={card.imageUrl}
+                            alt={card.title}
+                            className="h-full w-full object-cover"
+                          />
+                          <span className="absolute left-3 top-3 rounded-full bg-black/70 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#E2CCA6]">
+                            {card.category}
+                          </span>
+                          {card.priceRupees && (
+                            <span className="absolute right-3 top-3 rounded-full bg-[#174f31] px-2.5 py-0.5 font-mono text-xs font-bold text-white">
+                              ₹{card.priceRupees}
+                            </span>
+                          )}
+                        </div>
+                        <div className="p-4">
+                          <h3 className="font-serif text-lg font-semibold">{card.title}</h3>
+                          <p className="mt-1 line-clamp-2 text-xs text-[#596052]">{card.subtitle}</p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 border-t border-[#e2d8c2] px-4 py-3">
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            disabled={idx === 0}
+                            onClick={() =>
+                              void patchAndReload(
+                                `/staff/showcase/${card.id}/move`,
+                                { direction: 'UP' },
+                                `Moved "${card.title}" up.`
+                              )
+                            }
+                            title="Push Left / Up"
+                            className="rounded border border-[#d9cba9] p-1.5 hover:border-[#174f31] disabled:opacity-30"
+                          >
+                            <ArrowUp size={13} />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={idx === activeCarouselCards.length - 1}
+                            onClick={() =>
+                              void patchAndReload(
+                                `/staff/showcase/${card.id}/move`,
+                                { direction: 'DOWN' },
+                                `Moved "${card.title}" down.`
+                              )
+                            }
+                            title="Push Right / Down"
+                            className="rounded border border-[#d9cba9] p-1.5 hover:border-[#174f31] disabled:opacity-30"
+                          >
+                            <ArrowDown size={13} />
+                          </button>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openEditCard(card)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#d9cba9] bg-white px-2.5 py-1.5 text-xs font-semibold hover:border-[#174f31]"
+                          >
+                            <Pencil size={12} />
+                            <span>Edit</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void deleteCard(card)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
+                          >
+                            <Trash2 size={12} />
+                            <span>Delete</span>
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* TAB 4: TABLE QR CODE GENERATOR */}
             {tab === 'qr' && (
               <section className="rounded-2xl border border-[#d5c7a6] bg-[#f8f3e5] p-5 sm:p-7 print:border-0 print:bg-white print:p-0">
                 <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
@@ -811,7 +1131,6 @@ export const StaffPage: React.FC = () => {
                   </button>
                 </div>
 
-                {/* Add New Table */}
                 <form onSubmit={addTable} className="mt-4 flex flex-wrap items-end gap-3 rounded-xl border border-[#ded2b7] bg-white/70 p-4 print:hidden">
                   <label className="text-xs font-semibold">
                     Table Code (e.g. T21)
@@ -843,7 +1162,6 @@ export const StaffPage: React.FC = () => {
                   </button>
                 </form>
 
-                {/* QR Grid */}
                 <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 print:grid-cols-4">
                   {tables
                     .filter((t) => t.isActive)
@@ -879,7 +1197,7 @@ export const StaffPage: React.FC = () => {
               </section>
             )}
 
-            {/* TAB 4: RESERVATIONS / BOOKINGS */}
+            {/* TAB 5: RESERVATIONS / BOOKINGS */}
             {tab === 'reservations' && (
               <section className="rounded-2xl border border-[#d5c7a6] bg-[#f8f3e5] p-5 sm:p-7">
                 <h2 className="font-serif text-2xl">Table Bookings &amp; Reservations</h2>
@@ -943,7 +1261,7 @@ export const StaffPage: React.FC = () => {
           <section
             role="dialog"
             aria-modal="true"
-            className="w-full max-w-md rounded-3xl bg-[#f8f4e9] p-6 shadow-2xl"
+            className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl bg-[#f8f4e9] p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
@@ -997,6 +1315,47 @@ export const StaffPage: React.FC = () => {
                   className="mt-1 w-full rounded-xl border border-[#d9cba9] bg-white px-3 py-2.5 text-sm"
                 />
               </label>
+
+              {/* Dish Image Upload or URL */}
+              <div className="space-y-2 rounded-xl border border-[#d9cba9] bg-white/70 p-3">
+                <p className="text-xs font-semibold">Dish Image (Upload or URL)</p>
+                {dishForm.imageUrl && (
+                  <div className="relative h-28 overflow-hidden rounded-lg border border-[#d9cba9] bg-[#26352b]">
+                    <img src={dishForm.imageUrl} alt="Preview" className="h-full w-full object-cover" />
+                    <button
+                      type="button"
+                      onClick={() => setDishForm({ ...dishForm, imageUrl: '' })}
+                      className="absolute right-2 top-2 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-bold text-white"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#174f31] bg-[#e7f2e8] px-3 py-1.5 text-xs font-bold text-[#174f31]">
+                    <Upload size={13} />
+                    <span>Upload Image</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="sr-only"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        const dataUrl = await readImageAsDataUrl(file);
+                        setDishForm((prev) => ({ ...prev, imageUrl: dataUrl }));
+                      }}
+                    />
+                  </label>
+                  <input
+                    value={dishForm.imageUrl}
+                    onChange={(e) => setDishForm({ ...dishForm, imageUrl: e.target.value })}
+                    placeholder="Or paste image URL…"
+                    className="min-w-0 flex-1 rounded-lg border border-[#d9cba9] bg-white px-2.5 py-1.5 text-xs"
+                  />
+                </div>
+              </div>
+
               <label className="flex items-center gap-2 text-xs font-semibold">
                 <input
                   type="checkbox"
@@ -1010,6 +1369,156 @@ export const StaffPage: React.FC = () => {
                 className="w-full rounded-xl bg-[#174f31] py-3 text-sm font-bold text-white"
               >
                 {editingDish ? 'Save Changes' : 'Add Dish to Menu'}
+              </button>
+            </form>
+          </section>
+        </div>
+      )}
+
+      {/* Add / Edit Carousel Card Modal */}
+      {showCardForm && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setShowCardForm(false)}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-3xl bg-[#f8f4e9] p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="font-serif text-2xl">
+                {editingCard ? 'Edit Carousel Card' : 'Add Carousel Card'}
+              </h2>
+              <button type="button" onClick={() => setShowCardForm(false)}>
+                <X size={20} />
+              </button>
+            </div>
+            <form onSubmit={saveCard} className="mt-4 space-y-3">
+              <label className="block text-xs font-semibold">
+                Card Title
+                <input
+                  required
+                  value={cardForm.title}
+                  onChange={(e) => setCardForm({ ...cardForm, title: e.target.value })}
+                  className="mt-1 w-full rounded-xl border border-[#d9cba9] bg-white px-3 py-2.5 text-sm"
+                />
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block text-xs font-semibold">
+                  Category / Discipline
+                  <input
+                    required
+                    value={cardForm.category}
+                    onChange={(e) => setCardForm({ ...cardForm, category: e.target.value })}
+                    placeholder="e.g. TANDOORI STARTER"
+                    className="mt-1 w-full rounded-xl border border-[#d9cba9] bg-white px-3 py-2.5 text-sm"
+                  />
+                </label>
+                <label className="block text-xs font-semibold">
+                  Price (₹)
+                  <input
+                    type="number"
+                    min={1}
+                    value={cardForm.priceRupees}
+                    onChange={(e) => setCardForm({ ...cardForm, priceRupees: e.target.value })}
+                    placeholder="399"
+                    className="mt-1 w-full rounded-xl border border-[#d9cba9] bg-white px-3 py-2.5 text-sm"
+                  />
+                </label>
+              </div>
+              {cardForm.placement === 'HERO' && (
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="block text-xs font-semibold">
+                    Short Pill Name
+                    <input
+                      value={cardForm.shortName}
+                      onChange={(e) => setCardForm({ ...cardForm, shortName: e.target.value })}
+                      placeholder="e.g. Malai"
+                      className="mt-1 w-full rounded-xl border border-[#d9cba9] bg-white px-3 py-2.5 text-sm"
+                    />
+                  </label>
+                  <label className="block text-xs font-semibold">
+                    Top Badge
+                    <input
+                      value={cardForm.badge}
+                      onChange={(e) => setCardForm({ ...cardForm, badge: e.target.value })}
+                      placeholder="IMPERIAL SIGNATURE"
+                      className="mt-1 w-full rounded-xl border border-[#d9cba9] bg-white px-3 py-2.5 text-sm"
+                    />
+                  </label>
+                </div>
+              )}
+              <label className="block text-xs font-semibold">
+                Description / Subtitle
+                <textarea
+                  required
+                  rows={2}
+                  value={cardForm.subtitle}
+                  onChange={(e) => setCardForm({ ...cardForm, subtitle: e.target.value })}
+                  className="mt-1 w-full rounded-xl border border-[#d9cba9] bg-white px-3 py-2.5 text-sm"
+                />
+              </label>
+
+              {/* Card Image Upload or URL */}
+              <div className="space-y-2 rounded-xl border border-[#d9cba9] bg-white/70 p-3">
+                <p className="text-xs font-semibold">Card Image (Upload or URL)</p>
+                {cardForm.imageUrl && (
+                  <div className="relative h-32 overflow-hidden rounded-lg border border-[#d9cba9] bg-[#26352b]">
+                    <img src={cardForm.imageUrl} alt="Preview" className="h-full w-full object-cover" />
+                  </div>
+                )}
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#174f31] bg-[#e7f2e8] px-3 py-1.5 text-xs font-bold text-[#174f31]">
+                    <Upload size={13} />
+                    <span>Upload Image</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="sr-only"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        const dataUrl = await readImageAsDataUrl(file);
+                        setCardForm((prev) => ({ ...prev, imageUrl: dataUrl }));
+                      }}
+                    />
+                  </label>
+                  <input
+                    required
+                    value={cardForm.imageUrl}
+                    onChange={(e) => setCardForm({ ...cardForm, imageUrl: e.target.value })}
+                    placeholder="/dish-tandoor.jpg or https://..."
+                    className="min-w-0 flex-1 rounded-lg border border-[#d9cba9] bg-white px-2.5 py-1.5 text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="flex gap-4 text-xs font-semibold">
+                <label className="flex items-center gap-1.5">
+                  <input
+                    type="checkbox"
+                    checked={cardForm.isJain}
+                    onChange={(e) => setCardForm({ ...cardForm, isJain: e.target.checked })}
+                  />
+                  Jain Available
+                </label>
+                <label className="flex items-center gap-1.5">
+                  <input
+                    type="checkbox"
+                    checked={cardForm.isSignature}
+                    onChange={(e) => setCardForm({ ...cardForm, isSignature: e.target.checked })}
+                  />
+                  Signature Badge
+                </label>
+              </div>
+
+              <button
+                type="submit"
+                className="w-full rounded-xl bg-[#174f31] py-3 text-sm font-bold text-white"
+              >
+                {editingCard ? 'Save Card Changes' : 'Add Card to Carousel'}
               </button>
             </form>
           </section>

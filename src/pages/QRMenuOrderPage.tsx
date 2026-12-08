@@ -26,6 +26,7 @@ type MenuItem = {
   description?: string | null;
   currentPricePaise: number;
   dietaryTags: string[];
+  imageUrl?: string | null;
 };
 type MenuCategory = { id: string; name: string; items: MenuItem[] };
 type CartLine = { id: string; name: string; category: string; price: number; quantity: number };
@@ -629,14 +630,23 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
                       const quantity = cart.find((line) => line.id === item.id)?.quantity ?? 0;
                       return (
                         <article key={item.id} className="flex items-center justify-between gap-3 py-3.5">
-                          <div className="min-w-0">
-                            <h3 className="text-sm font-semibold leading-snug">{item.name}</h3>
-                            {item.description && (
-                              <p className="mt-1 text-xs text-[#687060]">{item.description}</p>
+                          <div className="flex min-w-0 items-center gap-3">
+                            {item.imageUrl && (
+                              <img
+                                src={item.imageUrl}
+                                alt={item.name}
+                                className="h-14 w-14 shrink-0 rounded-xl border border-[#ded2b7] object-cover"
+                              />
                             )}
-                            <p className="mt-1 text-sm font-medium text-[#167451]">
-                              {formatRupees(item.currentPricePaise)}
-                            </p>
+                            <div className="min-w-0">
+                              <h3 className="text-sm font-semibold leading-snug">{item.name}</h3>
+                              {item.description && (
+                                <p className="mt-1 text-xs text-[#687060]">{item.description}</p>
+                              )}
+                              <p className="mt-1 text-sm font-medium text-[#167451]">
+                                {formatRupees(item.currentPricePaise)}
+                              </p>
+                            </div>
                           </div>
                           {quantity === 0 ? (
                             <button

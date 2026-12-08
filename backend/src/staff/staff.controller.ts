@@ -7,6 +7,7 @@ import { RolesGuard } from '../auth/roles.guard.js';
 import {
   CreateMenuCategoryDto,
   CreateMenuItemDto,
+  CreateShowcaseCardDto,
   CreateTableDto,
   MoveDirectionDto,
   OrdersFilterDto,
@@ -15,6 +16,7 @@ import {
   UpdateMenuItemDto,
   UpdateOrderStatusDto,
   UpdateReservationStatusDto,
+  UpdateShowcaseCardDto,
   UpdateTableDto,
 } from './staff.dto.js';
 import { StaffService } from './staff.service.js';
@@ -122,5 +124,30 @@ export class StaffController {
   @Delete('tables/:id')
   deleteTable(@Param('id') id: string) {
     return this.staff.deleteTable(id);
+  }
+
+  @Get('showcase')
+  showcase() {
+    return this.staff.listShowcaseCards();
+  }
+
+  @Post('showcase')
+  createShowcase(@Body() dto: CreateShowcaseCardDto) {
+    return this.staff.createShowcaseCard(dto);
+  }
+
+  @Patch('showcase/:id')
+  updateShowcase(@Param('id') id: string, @Body() dto: UpdateShowcaseCardDto) {
+    return this.staff.updateShowcaseCard(id, dto);
+  }
+
+  @Patch('showcase/:id/move')
+  moveShowcase(@Param('id') id: string, @Body() dto: MoveDirectionDto) {
+    return this.staff.moveShowcaseCard(id, dto.direction);
+  }
+
+  @Delete('showcase/:id')
+  deleteShowcase(@Param('id') id: string) {
+    return this.staff.deleteShowcaseCard(id);
   }
 }

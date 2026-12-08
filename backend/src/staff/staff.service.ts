@@ -4,10 +4,12 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import {
   CreateMenuCategoryDto,
   CreateMenuItemDto,
+  CreateShowcaseCardDto,
   CreateTableDto,
   UpdateMenuItemDto,
   UpdateOrderStatusDto,
   UpdateReservationStatusDto,
+  UpdateShowcaseCardDto,
   UpdateTableDto,
 } from './staff.dto.js';
 
@@ -193,6 +195,7 @@ export class StaffService {
         currentPricePaise: pricePaise,
         isAvailable: dto.isAvailable ?? true,
         dietaryTags: dto.dietaryTags ?? [],
+        imageUrl: dto.imageUrl?.trim() || null,
         prices: { create: { pricePaise } },
       },
       include: { category: { select: { id: true, name: true } } },
@@ -219,6 +222,7 @@ export class StaffService {
           ...(nextPricePaise !== undefined ? { currentPricePaise: nextPricePaise } : {}),
           ...(dto.isAvailable !== undefined ? { isAvailable: dto.isAvailable } : {}),
           ...(dto.dietaryTags !== undefined ? { dietaryTags: dto.dietaryTags } : {}),
+          ...(dto.imageUrl !== undefined ? { imageUrl: dto.imageUrl?.trim() || null } : {}),
         },
         include: { category: { select: { id: true, name: true } } },
       });
@@ -292,6 +296,86 @@ export class StaffService {
       where: { id: tableId },
       data: { isActive: false },
     });
+    return { deleted: true };
+  }
+
+  listShowcaseCards() {
+    return this.prisma.showcaseCard.findMany({
+      where: { isActive: true },
+      orderBy: [{ placement: 'asc' }, { sortOrder: 'asc' }, { createdAt: 'asc' }],
+    });
+  }
+
+  async createShowcaseCard(dto: CreateShowcaseCardDto) {
+    const count = await this.prisma.showcaseCard.count({
+      where: { placement: dto.placement, isActive: true },
+    });
+    return this.prisma.showcaseCard.create({
+      data: {
+        placement: dto.placement,
+        title: dto.title.trim(),
+        shortName: dto.shortName?.trim() || dto.title.trim().split(' ')[0],
+        badge: dto.badge?.trim() || (dto.placement === 'HERO' ? 'IMPERIAL SIGNATURE' : null),
+        category: dto.category.trim(),
+        subtitle: dto.subtitle.trim(),
+        priceRupees: dto.priceRupees ?? null,
+        imageUrl: dto.imageUrl.trim(),
+        isJain: dto.isJain ?? true,
+        isSignature: dto.isSignature ?? false,
+        sortOrder: count,
+      },
+    });
+  }
+
+  async updateShowcaseCard(id: string, dto: UpdateShowcaseCardDto) {
+    const existing = await this.prisma.showcaseCard.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException('Showcase card not found.');
+    return this.prisma.showcaseCard.update({
+      where: { id },
+      data: {
+        ...(dto.title !== undefined ? { title: dto.title.trim() } : {}),
+        ...(dto.shortName !== undefined ? { shortName: dto.shortName.trim() || null } : {}),
+        ...(dto.badge !== undefined ? { badge: dto.badge.trim() || null } : {}),
+        ...(dto.category !== undefined ? { category: dto.category.trim() } : {}),
+        ...(dto.subtitle !== undefined ? { subtitle: dto.subtitle.trim() } : {}),
+        ...(dto.priceRupees !== undefined ? { priceRupees: dto.priceRupees } : {}),
+        ...(dto.imageUrl !== undefined ? { imageUrl: dto.imageUrl.trim() } : {}),
+        ...(dto.isJain !== undefined ? { isJain: dto.isJain } : {}),
+        ...(dto.isSignature !== undefined ? { isSignature: dto.isSignature } : {}),
+      },
+    });
+  }
+
+  async moveShowcaseCard(id: string, direction: 'UP' | 'DOWN') {
+    const target = await this.prisma.showcaseCard.findUnique({ where: { id } });
+    if (!target) throw new NotFoundException('Showcase card not found.');
+    const siblings = await this.prisma.showcaseCard.findMany({
+      where: { placement: target.placement, isActive: true },
+      orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+    });
+    const idx = siblings.findIndex((c) => c.id === id);
+    if (idx === -1) return { moved: false };
+    const swapIdx = direction === 'UP' ? idx - 1 : idx + 1;
+    if (swapIdx < 0 || swapIdx >= siblings.length) return { moved: false };
+
+    const reordered = [...siblings];
+    const [moved] = reordered.splice(idx, 1);
+    reordered.splice(swapIdx, 0, moved);
+
+    await this.prisma.$transaction(
+      reordered.map((card, order) =>
+        this.prisma.showcaseCard.update({ where: { id: card.id }, data: { sortOrder: order } })
+      )
+    );
+    return { moved: true };
+  }
+
+  async deleteShowcaseCard(id: string) {
+    const result = await this.prisma.showcaseCard.updateMany({
+      where: { id },
+      data: { isActive: false },
+    });
+    if (result.count === 0) throw new NotFoundException('Showcase card not found.');
     return { deleted: true };
   }
 }

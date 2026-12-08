@@ -151,6 +151,7 @@ model MenuItem {
   description     String?
   currentPricePaise Int
   sortOrder         Int               @default(0)
+  imageUrl          String?
   isAvailable       Boolean           @default(true)
   isActive        Boolean           @default(true)
   dietaryTags     String[]          @default([])
@@ -316,4 +317,29 @@ model DeliveryLocation {
   delivery    Delivery @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
 
   @@index([deliveryId, recordedAt])
+}
+
+enum ShowcasePlacement {
+  HERO
+  GALLERY
+}
+
+model ShowcaseCard {
+  id          String            @id @default(cuid())
+  placement   ShowcasePlacement
+  title       String
+  shortName   String?
+  badge       String?
+  category    String
+  subtitle    String
+  priceRupees Int?
+  imageUrl    String
+  isJain      Boolean           @default(true)
+  isSignature Boolean           @default(false)
+  sortOrder   Int               @default(0)
+  isActive    Boolean           @default(true)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@index([placement, isActive, sortOrder])
 }
