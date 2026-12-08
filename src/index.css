@@ -1843,12 +1843,14 @@ footer[class*="bg-[#e4d9bc]"] .text-slate-400 { color: #6b7064 !important; }
 footer[class*="bg-[#e4d9bc]"] .text-emerald-400 { color: #1b512d !important; }
 footer[class*="bg-[#e4d9bc]"] a:hover { color: #1b512d !important; }
 /* Keep the philosophy exhibit in the forest and antique-gold palette on parchment pages. */
-.culinary-time-capsule .capsule-panel-scrim {
+.rasoraa-experience > section#about .culinary-time-capsule .capsule-panel-scrim {
   background: linear-gradient(to top, rgba(6, 11, 8, 0.95), rgba(6, 11, 8, 0.3) 52%, transparent) !important;
 }
-.culinary-time-capsule h4 { color: #f4f0e6 !important; }
-.culinary-time-capsule p { color: #e2cca6 !important; }
-.culinary-time-capsule .text-neutral-400 { color: #e2cca6 !important; }
+.rasoraa-experience > section#about .culinary-time-capsule h4 { color: #f4f0e6 !important; }
+.rasoraa-experience > section#about .culinary-time-capsule p { color: #e2cca6 !important; }
+.rasoraa-experience > section#about .culinary-time-capsule .text-neutral-400 { color: #e2cca6 !important; }
+.rasoraa-experience > section#about .culinary-time-capsule button[data-active="true"] span { color: #faf8f5 !important; }
+.rasoraa-experience > section#about .culinary-time-capsule button[data-active="false"] span { color: #26352b !important; }
 .rasoraa-experience > section#hero .hero-dish-selector span { color: #faf8f5 !important; }
 
 /* Ensure dark olive cards keep crisp white/cream text (higher specificity than section[id]:not(#gallery)) */

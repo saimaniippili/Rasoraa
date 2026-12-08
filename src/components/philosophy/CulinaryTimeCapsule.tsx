@@ -282,11 +282,12 @@ export const CulinaryTimeCapsule: React.FC = () => {
               <button
                 key={ch.id}
                 type="button"
+                data-active={isActive ? 'true' : 'false'}
                 onClick={() => setActiveMobileTab(idx)}
                 className={`py-2 px-1 rounded-xl border flex flex-col items-center justify-center transition-all duration-300 text-center ${
                   isActive
-                    ? 'bg-[#36392C] border-[#EDE8D4] text-[#EDE8D4] shadow-[0_0_15px_rgba(40,43,32,0.45)]'
-                    : 'bg-white/[0.05] border-[#EDE8D4]/15 text-[#E3DECA] hover:text-white'
+                    ? 'bg-[#36392C] border-[#36392C] text-[#FAF8F5] shadow-[0_6px_18px_rgba(38,53,43,0.28)]'
+                    : 'bg-[#f3ecd9] border-[#c5a880]/55 text-[#26352B] hover:bg-[#ebe1c7]'
                 }`}
               >
                 <span className="text-[9px] font-mono font-semibold tracking-widest">{ch.number}</span>

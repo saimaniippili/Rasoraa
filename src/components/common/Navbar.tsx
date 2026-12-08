@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, X, Phone, Calendar, ChevronRight, ShoppingBag } from 'lucide-react';
 import { RESTAURANT_CONFIG } from '../../config/restaurant.config';
 import { Button } from './Button';
@@ -10,6 +10,28 @@ export const Navbar: React.FC = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
+
+  const handleNavClick = (path: string) => {
+    setIsMobileMenuOpen(false);
+    if (path === '/') {
+      if (location.pathname === '/' && !location.hash) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        navigate('/');
+      }
+      return;
+    }
+    const [targetPath, hash] = path.split('#');
+    if (hash && location.pathname === (targetPath || '/')) {
+      navigate(path);
+      window.setTimeout(() => {
+        document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 60);
+      return;
+    }
+    navigate(path);
+  };
 
   const isHome = location.pathname === '/';
 
@@ -141,11 +163,22 @@ export const Navbar: React.FC = () => {
 
             {/* Mobile Actions */}
             <div className="flex lg:hidden items-center space-x-2">
-              <Link to="/#reserve" className="sm:hidden">
-                <Button variant="primary" size="sm" className="bg-emerald-600 text-white text-xs px-3 py-1.5">
-                  Book
-                </Button>
-              </Link>
+              <button
+                type="button"
+                onClick={() => handleNavClick('/online-order')}
+                className="sm:hidden inline-flex items-center gap-1 rounded-full bg-[#174f31] text-white text-xs font-semibold px-3 py-1.5 shadow"
+              >
+                <ShoppingBag className="w-3.5 h-3.5" />
+                <span>Order</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleNavClick('/#reserve')}
+                className="sm:hidden inline-flex items-center rounded-full bg-emerald-600 text-white text-xs font-semibold px-3 py-1.5 shadow"
+              >
+                Book
+              </button>
 
               <button
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
@@ -192,11 +225,12 @@ export const Navbar: React.FC = () => {
               {navLinks.map((link) => {
                 const isActive = link.path === '/' ? location.pathname === '/' && !location.hash : link.path.includes('#') ? location.pathname + location.hash === link.path : location.pathname === link.path;
                 return (
-                  <Link
+                  <button
                     key={link.name}
-                    to={link.path}
+                    type="button"
+                    onClick={() => handleNavClick(link.path)}
                     className={cn(
-                      'flex items-center justify-between px-3.5 py-2.5 text-sm font-sans font-semibold transition-colors rounded-lg',
+                      'w-full flex items-center justify-between px-3.5 py-2.5 text-sm font-sans font-semibold transition-colors rounded-lg text-left',
                       isActive
                         ? 'bg-black/5 text-[#1B512D] font-bold'
                         : 'text-[#26352B] hover:bg-black/5 hover:text-[#1B512D]'
@@ -204,23 +238,35 @@ export const Navbar: React.FC = () => {
                   >
                     <span>{link.name}</span>
                     <ChevronRight className="w-4 h-4 opacity-40" />
-                  </Link>
+                  </button>
                 );
               })}
 
               <div className="pt-4 mt-2 border-t border-[#c5a880]/50 flex flex-col space-y-2">
-                <Link to="/online-order" className="w-full"><Button variant="primary" size="md" className="w-full bg-[#174f31] text-white" icon={ShoppingBag}>Order Online</Button></Link>
-                <Link to="/login?method=otp" className="w-full">
-                  <Button variant="outline" size="md" className="w-full" icon={Phone}>
-                    Phone Sign In
-                  </Button>
-                </Link>
-
-                <Link to="/#reserve" className="w-full">
-                  <Button variant="primary" size="md" className="w-full bg-emerald-600 hover:bg-emerald-700 text-white" icon={Calendar}>
-                    Book Table Reservation
-                  </Button>
-                </Link>
+                <button
+                  type="button"
+                  onClick={() => handleNavClick('/online-order')}
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#174f31] hover:bg-[#123d26] text-white text-xs font-sans font-semibold uppercase tracking-[0.14em] py-3 px-4 transition-colors shadow"
+                >
+                  <ShoppingBag className="w-4 h-4" />
+                  <span>Order Online</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleNavClick('/login?method=otp')}
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-full border border-[#1B512D]/40 bg-transparent hover:bg-black/5 text-[#26352B] text-xs font-sans font-semibold uppercase tracking-[0.14em] py-3 px-4 transition-colors"
+                >
+                  <Phone className="w-4 h-4" />
+                  <span>Phone Sign In</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleNavClick('/#reserve')}
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-sans font-semibold uppercase tracking-[0.14em] py-3 px-4 transition-colors shadow"
+                >
+                  <Calendar className="w-4 h-4" />
+                  <span>Book Table Reservation</span>
+                </button>
               </div>
             </div>
           </motion.div>

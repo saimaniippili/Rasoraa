@@ -411,7 +411,7 @@ export const RasoraaExperience: React.FC = () => {
                   className="px-6 sm:px-8 py-3.5 sm:py-4 rounded-full border border-black/20 hover:border-[#8E6C3C] text-[#41483D] hover:text-[#26352B] font-light text-xs tracking-[0.16em] uppercase transition-all duration-300 hover:bg-black/[0.04] inline-flex items-center gap-2"
                 >
                   <span>Explore The Carte</span>
-                  <ArrowUpRight size={14} className="text-[#EDE8D4]" />
+                  <ArrowUpRight size={14} className="text-[#41483D]" />
                 </a>
               </div>
 
@@ -486,7 +486,7 @@ export const RasoraaExperience: React.FC = () => {
       </div>
 
       {/* â”€â”€â”€ 4. ACT II: THE PHILOSOPHY & HERITAGE (#about) â”€â”€â”€ */}
-      <section id="about" className="py-28 relative bg-[#070C09] border-b border-white/[0.06]">
+      <section id="about" className="scroll-mt-20 py-28 relative bg-[#070C09] border-b border-white/[0.06]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid lg:grid-cols-12 gap-16 items-center">
             {/* Story & Manifesto */}
@@ -590,7 +590,7 @@ export const RasoraaExperience: React.FC = () => {
       </section>
 
       {/* â”€â”€â”€ 6. ACT IV: VISUAL CHRONICLES (#gallery) â”€â”€â”€ */}
-      <section id="gallery" className="py-24 sm:py-28 relative bg-[#070B08] overflow-hidden">
+      <section id="gallery" className="scroll-mt-20 py-24 sm:py-28 relative bg-[#070B08] overflow-hidden">
         {/* Soft atmospheric radial vignette matching the page */}
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[850px] h-[550px] bg-[#444738]/40 blur-[160px] pointer-events-none rounded-full" />
 
