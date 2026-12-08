@@ -74,23 +74,23 @@ export const Navbar: React.FC = () => {
             {/* Logo Anchor */}
             <Link
               to="/"
-              className="flex items-center focus:outline-none group pr-5 xl:pr-7 border-r border-[#C5A880]/30"
+              className="flex items-center focus:outline-none group pr-2 sm:pr-5 xl:pr-7 sm:border-r border-[#C5A880]/30 shrink-0"
               aria-label="RASORAA Homepage"
             >
               <div
                 className={cn(
-                  'rounded-lg p-1.5 transition-all duration-300 flex items-center bg-transparent border border-transparent shadow-none'
+                  'rounded-lg p-1 sm:p-1.5 transition-all duration-300 flex items-center bg-transparent border border-transparent shadow-none'
                 )}
               >
                 <img
                   src={RESTAURANT_CONFIG.brand.logoUrl}
                   alt={RESTAURANT_CONFIG.brand.name}
-                  className="h-10 sm:h-11 md:h-12 w-auto object-contain transition-transform group-hover:scale-[1.02]"
+                  className="h-9 sm:h-11 md:h-12 w-auto object-contain transition-transform group-hover:scale-[1.02]"
                 />
               </div>
-              <span className="ml-3 hidden sm:flex flex-col leading-tight">
-                <span className="font-serif text-xl tracking-[0.16em] text-[#26352B]">{RESTAURANT_CONFIG.brand.name}</span>
-                <span className="mt-1 text-[8px] font-semibold uppercase tracking-[0.18em] text-[#8E6C3C]">Pure Veg &amp; Jain Cuisine</span>
+              <span className="ml-2 sm:ml-3 flex flex-col leading-tight">
+                <span className="font-serif text-base sm:text-xl tracking-[0.14em] sm:tracking-[0.16em] text-[#26352B]">{RESTAURANT_CONFIG.brand.name}</span>
+                <span className="mt-0.5 sm:mt-1 text-[7px] sm:text-[8px] font-semibold uppercase tracking-[0.12em] sm:tracking-[0.18em] text-[#8E6C3C]">Pure Veg &amp; Jain Cuisine</span>
               </span>
             </Link>
 
@@ -162,20 +162,20 @@ export const Navbar: React.FC = () => {
             </div>
 
             {/* Mobile Actions */}
-            <div className="flex lg:hidden items-center space-x-2">
+            <div className="flex lg:hidden items-center space-x-1.5 sm:space-x-2">
               <button
                 type="button"
                 onClick={() => handleNavClick('/online-order')}
-                className="sm:hidden inline-flex items-center gap-1 rounded-full bg-[#174f31] text-white text-xs font-semibold px-3 py-1.5 shadow"
+                className="sm:hidden inline-flex items-center gap-1 rounded-full bg-[#174f31] text-white text-[11px] font-semibold px-2.5 py-1.5 shadow"
               >
-                <ShoppingBag className="w-3.5 h-3.5" />
+                <ShoppingBag className="w-3 h-3" />
                 <span>Order</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleNavClick('/#reserve')}
-                className="sm:hidden inline-flex items-center rounded-full bg-emerald-600 text-white text-xs font-semibold px-3 py-1.5 shadow"
+                className="sm:hidden inline-flex items-center rounded-full bg-emerald-600 text-white text-[11px] font-semibold px-2.5 py-1.5 shadow"
               >
                 Book
               </button>
