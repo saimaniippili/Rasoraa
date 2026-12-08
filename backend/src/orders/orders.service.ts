@@ -1,12 +1,16 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { randomBytes } from 'node:crypto';
+import { ConfigService } from '@nestjs/config';
+import { createHash, randomBytes } from 'node:crypto';
 import { OrderChannel, OrderPaymentMethod, OrderStatus, PaymentStatus, Prisma, UserRole } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateOrderDto } from './create-order.dto.js';
 
 @Injectable()
 export class OrdersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly config: ConfigService,
+  ) {}
 
   async create(dto: CreateOrderDto, idempotencyKey?: string, userId?: string) {
     if (idempotencyKey) {
@@ -146,5 +150,194 @@ export class OrdersService {
         include: { items: true, table: true, payments: true },
       });
     });
+  }
+
+  async getOrderStatus(orderId: string) {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      include: {
+        items: true,
+        table: { select: { code: true, displayName: true } },
+        statusHistory: { orderBy: { createdAt: 'asc' } },
+        payments: { orderBy: { createdAt: 'desc' }, take: 3 },
+      },
+    });
+    if (!order) throw new NotFoundException('Order not found.');
+    return order;
+  }
+
+  private getPhonePeConfig() {
+    const merchantId = this.config.get<string>('PHONEPE_MERCHANT_ID', '').trim();
+    const saltKey = this.config.get<string>('PHONEPE_SALT_KEY', '').trim();
+    const saltIndex = this.config.get<string>('PHONEPE_SALT_INDEX', '1').trim();
+    const env = this.config.get<string>('PHONEPE_ENV', 'SANDBOX').toUpperCase();
+    const baseUrl =
+      env === 'PRODUCTION'
+        ? 'https://api.phonepe.com/apis/hermes'
+        : 'https://api-preprod.phonepe.com/apis/pg-sandbox';
+    return { merchantId, saltKey, saltIndex, baseUrl, configured: Boolean(merchantId && saltKey) };
+  }
+
+  async initiatePhonePePayment(orderId: string, redirectUrl?: string) {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      include: { table: true },
+    });
+    if (!order) throw new NotFoundException('Order not found.');
+    if (order.paymentStatus === PaymentStatus.PAID) {
+      return { alreadyPaid: true, orderId: order.id };
+    }
+
+    const merchantTransactionId = `RSRPG${Date.now().toString(36).toUpperCase()}${randomBytes(2).toString('hex').toUpperCase()}`;
+    await this.prisma.payment.create({
+      data: {
+        orderId: order.id,
+        provider: 'PHONEPE',
+        providerOrderId: merchantTransactionId,
+        status: PaymentStatus.PENDING,
+        amountPaise: order.totalPaise,
+        currency: 'INR',
+      },
+    });
+
+    const cfg = this.getPhonePeConfig();
+    if (!cfg.configured) {
+      return {
+        mode: 'SANDBOX_DEMO' as const,
+        merchantTransactionId,
+        amountPaise: order.totalPaise,
+        orderNumber: order.orderNumber,
+      };
+    }
+
+    const webOrigin = this.config.get<string>('WEB_ORIGIN', 'http://localhost:5173');
+    const targetRedirect =
+      redirectUrl ||
+      `${webOrigin}/order?table=${encodeURIComponent(order.table?.code || 'T01')}&txnId=${encodeURIComponent(merchantTransactionId)}`;
+
+    const payload = {
+      merchantId: cfg.merchantId,
+      merchantTransactionId,
+      merchantUserId: order.userId || order.customerPhone,
+      amount: order.totalPaise,
+      redirectUrl: targetRedirect,
+      redirectMode: 'REDIRECT',
+      callbackUrl: `${webOrigin}/api/orders/phonepe/callback`,
+      mobileNumber: order.customerPhone.replace(/\D/g, '').slice(-10),
+      paymentInstrument: { type: 'PAY_PAGE' },
+    };
+
+    const base64Payload = Buffer.from(JSON.stringify(payload)).toString('base64');
+    const checksum =
+      createHash('sha256')
+        .update(base64Payload + '/pg/v1/pay' + cfg.saltKey)
+        .digest('hex') +
+      '###' +
+      cfg.saltIndex;
+
+    const res = await fetch(`${cfg.baseUrl}/pg/v1/pay`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-VERIFY': checksum,
+      },
+      body: JSON.stringify({ request: base64Payload }),
+    });
+    const data = (await res.json()) as {
+      success?: boolean;
+      message?: string;
+      data?: { instrumentResponse?: { redirectInfo?: { url?: string } } };
+    };
+    const payUrl = data?.data?.instrumentResponse?.redirectInfo?.url;
+    if (!res.ok || !data?.success || !payUrl) {
+      throw new BadRequestException(data?.message || 'Could not initiate PhonePe payment.');
+    }
+
+    return {
+      mode: 'PHONEPE' as const,
+      redirectUrl: payUrl,
+      merchantTransactionId,
+      amountPaise: order.totalPaise,
+    };
+  }
+
+  async verifyPhonePePayment(orderId: string, merchantTransactionId: string) {
+    const order = await this.prisma.order.findUnique({ where: { id: orderId } });
+    if (!order) throw new NotFoundException('Order not found.');
+    if (order.paymentStatus === PaymentStatus.PAID) {
+      return this.getOrderStatus(orderId);
+    }
+
+    const payment = await this.prisma.payment.findUnique({
+      where: { providerOrderId: merchantTransactionId },
+    });
+    if (!payment || payment.orderId !== orderId) {
+      throw new NotFoundException('Payment transaction not found.');
+    }
+
+    const cfg = this.getPhonePeConfig();
+    let providerPaymentId = `PHONEPE-${merchantTransactionId}`;
+
+    if (cfg.configured) {
+      const path = `/pg/v1/status/${cfg.merchantId}/${merchantTransactionId}`;
+      const checksum =
+        createHash('sha256').update(path + cfg.saltKey).digest('hex') + '###' + cfg.saltIndex;
+      const res = await fetch(`${cfg.baseUrl}${path}`, {
+        headers: {
+          'Content-Type': 'application/json',
+          'X-VERIFY': checksum,
+          'X-MERCHANT-ID': cfg.merchantId,
+        },
+      });
+      const data = (await res.json()) as {
+        success?: boolean;
+        code?: string;
+        data?: { transactionId?: string; state?: string };
+      };
+      if (!res.ok || !data?.success || data.code !== 'PAYMENT_SUCCESS') {
+        throw new BadRequestException('PhonePe payment is not completed yet.');
+      }
+      providerPaymentId = data.data?.transactionId || providerPaymentId;
+    }
+
+    await this.prisma.$transaction(async (transaction) => {
+      await transaction.payment.update({
+        where: { id: payment.id },
+        data: { status: PaymentStatus.PAID, providerPaymentId },
+      });
+      await transaction.paymentEvent.create({
+        data: {
+          paymentId: payment.id,
+          eventType: 'phonepe.payment.success',
+          payload: { merchantTransactionId, providerPaymentId, verifiedAt: new Date().toISOString() },
+        },
+      });
+      await transaction.order.update({
+        where: { id: orderId },
+        data: { paymentStatus: PaymentStatus.PAID },
+      });
+    });
+
+    return this.getOrderStatus(orderId);
+  }
+
+  async handlePhonePeCallback(base64Response?: string) {
+    if (!base64Response) return { ok: false };
+    try {
+      const decoded = JSON.parse(Buffer.from(base64Response, 'base64').toString('utf8')) as {
+        code?: string;
+        data?: { merchantTransactionId?: string; transactionId?: string };
+      };
+      const txnId = decoded?.data?.merchantTransactionId;
+      if (decoded?.code === 'PAYMENT_SUCCESS' && txnId) {
+        const payment = await this.prisma.payment.findUnique({ where: { providerOrderId: txnId } });
+        if (payment) {
+          await this.verifyPhonePePayment(payment.orderId, txnId);
+        }
+      }
+      return { ok: true };
+    } catch {
+      return { ok: false };
+    }
   }
 }

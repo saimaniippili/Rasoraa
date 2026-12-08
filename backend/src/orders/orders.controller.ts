@@ -1,4 +1,4 @@
-import { Body, Controller, Headers, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Param, Post, Req, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard, OptionalJwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import type { AuthenticatedRequest } from '../auth/jwt-auth.guard.js';
 import { CreateOrderDto } from './create-order.dto.js';
@@ -16,6 +16,34 @@ export class OrdersController {
     @Req() request: AuthenticatedRequest,
   ) {
     return this.ordersService.create(dto, idempotencyKey, request.user?.userId);
+  }
+
+  @Get(':id/status')
+  getStatus(@Param('id') id: string) {
+    return this.ordersService.getOrderStatus(id);
+  }
+
+  @Post(':id/phonepe/initiate')
+  @UseGuards(OptionalJwtAuthGuard)
+  initiatePhonePe(
+    @Param('id') id: string,
+    @Body() body: { redirectUrl?: string },
+  ) {
+    return this.ordersService.initiatePhonePePayment(id, body?.redirectUrl);
+  }
+
+  @Post(':id/phonepe/verify')
+  @UseGuards(OptionalJwtAuthGuard)
+  verifyPhonePe(
+    @Param('id') id: string,
+    @Body() body: { merchantTransactionId: string },
+  ) {
+    return this.ordersService.verifyPhonePePayment(id, body.merchantTransactionId);
+  }
+
+  @Post('phonepe/callback')
+  phonePeCallback(@Body() body: { response?: string }) {
+    return this.ordersService.handlePhonePeCallback(body?.response);
   }
 
   @Post(':id/pay')

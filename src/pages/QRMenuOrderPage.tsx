@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useMemo, useState } from 'react';
+﻿import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import {
   Minus,
@@ -13,10 +13,9 @@ import {
   CreditCard,
   Smartphone,
   Receipt,
-  LogOut,
-  Phone,
-  User as UserIcon,
-  ShieldCheck,
+  BellRing,
+  Flame,
+  Clock,
 } from 'lucide-react';
 import { apiRequest, formatRupees } from '../lib/api';
 
@@ -31,14 +30,13 @@ type MenuItem = {
 type MenuCategory = { id: string; name: string; items: MenuItem[] };
 type CartLine = { id: string; name: string; category: string; price: number; quantity: number };
 type Customer = { id: string; name?: string | null; phone: string; role: string };
-type OrderItemSummary = { id?: string; itemName: string; quantity: number; unitPricePaise?: number; lineTotalPaise?: number };
+type OrderItemSummary = { id?: string; itemName: string; quantity: number; lineTotalPaise?: number };
 type OrderRecord = {
   id: string;
   orderNumber: string;
   channel?: string;
   status: string;
   paymentStatus: 'PENDING' | 'PAID' | string;
-  paymentMethod?: string;
   totalPaise: number;
   createdAt: string;
   items: OrderItemSummary[];
@@ -49,8 +47,29 @@ type Props = { online?: boolean };
 
 const TABLE_STORAGE_KEY = 'rasoraa_table_code';
 
+function playReadyChime() {
+  try {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    [523.25, 659.25, 783.99].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + i * 0.12);
+      gain.gain.setValueAtTime(0.08, now + i * 0.12);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.35);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + i * 0.12);
+      osc.stop(now + i * 0.12 + 0.36);
+    });
+  } catch {}
+}
+
 export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const rawTable = params.get('table')?.trim() ?? '';
   const validParamTable = /^[A-Za-z0-9-]{1,16}$/.test(rawTable) ? rawTable.toUpperCase() : '';
 
@@ -68,25 +87,7 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
     return 'T01';
   });
 
-  useEffect(() => {
-    if (validParamTable) {
-      try {
-        sessionStorage.setItem(TABLE_STORAGE_KEY, validParamTable);
-      } catch {}
-    }
-  }, [validParamTable]);
-
-  // Auth state
-  const [authChecked, setAuthChecked] = useState(false);
-  const [customer, setCustomer] = useState<Customer | null>(null);
-  const [authMode, setAuthMode] = useState<'signup' | 'login'>('signup');
-  const [authName, setAuthName] = useState('');
-  const [authPhone, setAuthPhone] = useState('');
-  const [otp, setOtp] = useState('');
-  const [otpSent, setOtpSent] = useState(false);
-  const [devOtpHint, setDevOtpHint] = useState('');
-  const [authError, setAuthError] = useState('');
-  const [authBusy, setAuthBusy] = useState(false);
+  const activeOrderStorageKey = `rasoraa_active_order_${online ? 'ONLINE' : table}`;
 
   // Menu & Cart state
   const [menu, setMenu] = useState<MenuCategory[]>([]);
@@ -109,31 +110,76 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
   const [notice, setNotice] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  // Active Order & Bill Payment state
+  // Active Order, Kitchen Notification & PhonePe Payment state
   const [activeOrder, setActiveOrder] = useState<OrderRecord | null>(null);
   const [billOpen, setBillOpen] = useState(false);
-  const [payMethod, setPayMethod] = useState<'UPI' | 'CARD' | 'COUNTER'>('UPI');
   const [paying, setPaying] = useState(false);
   const [payMessage, setPayMessage] = useState('');
+  const [phonePeDemoTxnId, setPhonePeDemoTxnId] = useState<string | null>(null);
+  const prevStatusRef = useRef<string | null>(null);
 
-  // Check session & load active order
+  // Pre-fill profile if logged in, and restore active table order if any
   useEffect(() => {
     apiRequest<Customer>('/auth/me')
-      .then(async (user) => {
-        setCustomer(user);
-        setName(user.name || '');
-        setPhone(user.phone || '');
-        try {
-          const orders = await apiRequest<OrderRecord[]>('/me/orders');
-          const recentDineIn = orders.find(
-            (o) => (o.channel === 'DINE_IN_QR' || !online) && o.paymentStatus !== 'PAID'
-          );
-          if (recentDineIn) setActiveOrder(recentDineIn);
-        } catch {}
+      .then((user) => {
+        if (user.name) setName(user.name);
+        if (user.phone) setPhone(user.phone);
       })
-      .catch(() => setCustomer(null))
-      .finally(() => setAuthChecked(true));
-  }, [online]);
+      .catch(() => undefined);
+
+    try {
+      const savedOrderId = sessionStorage.getItem(activeOrderStorageKey);
+      if (savedOrderId) {
+        apiRequest<OrderRecord>(`/orders/${savedOrderId}/status`)
+          .then((ord) => {
+            setActiveOrder(ord);
+            prevStatusRef.current = ord.status;
+          })
+          .catch(() => sessionStorage.removeItem(activeOrderStorageKey));
+      }
+    } catch {}
+  }, [activeOrderStorageKey]);
+
+  // Handle return from PhonePe redirect (?txnId=...)
+  useEffect(() => {
+    const txnId = params.get('txnId');
+    if (!txnId || !activeOrder) return;
+    setBillOpen(true);
+    setPaying(true);
+    apiRequest<OrderRecord>(`/orders/${activeOrder.id}/phonepe/verify`, {
+      method: 'POST',
+      body: JSON.stringify({ merchantTransactionId: txnId }),
+    })
+      .then((updated) => {
+        setActiveOrder(updated);
+        setPayMessage('PhonePe payment verified! Thank you for dining at RASORAA.');
+        params.delete('txnId');
+        setParams(params, { replace: true });
+      })
+      .catch((err) => {
+        setPayMessage(err instanceof Error ? err.message : 'Could not verify PhonePe payment.');
+      })
+      .finally(() => setPaying(false));
+  }, [params, activeOrder?.id]);
+
+  // Poll live order status every 4 seconds to notify when cooked & ready for serving
+  useEffect(() => {
+    if (!activeOrder || activeOrder.paymentStatus === 'PAID') return;
+    const timer = window.setInterval(async () => {
+      try {
+        const updated = await apiRequest<OrderRecord>(`/orders/${activeOrder.id}/status`);
+        if (
+          prevStatusRef.current !== 'READY' &&
+          updated.status === 'READY'
+        ) {
+          playReadyChime();
+        }
+        prevStatusRef.current = updated.status;
+        setActiveOrder(updated);
+      } catch {}
+    }, 4000);
+    return () => window.clearInterval(timer);
+  }, [activeOrder?.id, activeOrder?.paymentStatus]);
 
   // Load menu
   useEffect(() => {
@@ -177,93 +223,34 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
     setNotice('');
   }
 
-  async function handleRequestOtp(event: React.FormEvent) {
-    event.preventDefault();
-    const digits = authPhone.replace(/\D/g, '');
-    if (digits.length < 10 || digits.length > 15) {
-      setAuthError('Enter a valid 10 to 15 digit mobile number.');
-      return;
-    }
-    setAuthError('');
-    setAuthBusy(true);
-    try {
-      const res = await apiRequest<{ message: string; devOtp?: string }>('/auth/otp/request', {
-        method: 'POST',
-        body: JSON.stringify({ phone: authPhone }),
-      });
-      setOtpSent(true);
-      setOtp('');
-      setDevOtpHint(res.devOtp || '');
-    } catch (error) {
-      setAuthError(error instanceof Error ? error.message : 'Could not send verification code.');
-    } finally {
-      setAuthBusy(false);
-    }
-  }
-
-  async function handleVerifyOtp(event: React.FormEvent) {
-    event.preventDefault();
-    if (!otpSent) return;
-    setAuthError('');
-    setAuthBusy(true);
-    try {
-      const result = await apiRequest<{ user: Customer }>('/auth/otp/verify', {
-        method: 'POST',
-        body: JSON.stringify({
-          phone: authPhone,
-          code: otp,
-          ...(authMode === 'signup' && authName.trim() ? { name: authName.trim() } : {}),
-        }),
-      });
-      setCustomer(result.user);
-      setName(result.user.name || authName.trim() || '');
-      setPhone(result.user.phone || authPhone);
-      setOtpSent(false);
-      setOtp('');
-      setDevOtpHint('');
-    } catch (error) {
-      setAuthError(error instanceof Error ? error.message : 'Invalid verification code.');
-    } finally {
-      setAuthBusy(false);
-    }
-  }
-
-  async function handleSignOut() {
-    await apiRequest('/auth/logout', { method: 'POST' }).catch(() => undefined);
-    setCustomer(null);
-    setActiveOrder(null);
-    setBillOpen(false);
-    setOtpSent(false);
-    setOtp('');
-  }
-
   async function placeOrder(event: React.FormEvent) {
     event.preventDefault();
     if (submitting || cart.length === 0) return;
     setSubmitting(true);
     setNotice('');
     try {
-      const finalName = (name.trim() || customer?.name || 'Guest').trim();
-      const finalPhone = (phone.trim() || customer?.phone || '').trim();
       const result = await apiRequest<OrderRecord>('/orders', {
         method: 'POST',
         headers: { 'Idempotency-Key': crypto.randomUUID() },
         body: JSON.stringify({
           channel: online ? 'ONLINE_DELIVERY' : 'DINE_IN_QR',
           paymentMethod: online ? 'ON_DELIVERY' : 'AT_RESTAURANT',
-          customerName: finalName,
-          customerPhone: finalPhone,
+          customerName: name.trim(),
+          customerPhone: phone.trim(),
           ...(online
-            ? { deliveryAddress: { recipient: finalName, phone: finalPhone, ...address } }
+            ? { deliveryAddress: { recipient: name.trim(), phone: phone.trim(), ...address } }
             : { tableCode: table }),
           items: cart.map(({ id, quantity }) => ({ menuItemId: id, quantity })),
         }),
       });
       setActiveOrder(result);
+      prevStatusRef.current = result.status;
+      try {
+        sessionStorage.setItem(activeOrderStorageKey, result.id);
+      } catch {}
       setCart([]);
       setCartOpen(false);
       setPayMessage('');
-      setBillOpen(true);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Could not place the order. Please try again.');
     } finally {
@@ -271,30 +258,62 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
     }
   }
 
-  async function handlePayBill() {
+  async function startPhonePePayment() {
     if (!activeOrder || paying) return;
-    if (payMethod === 'COUNTER') {
-      setPayMessage('Please settle your bill at the restaurant counter. Thank you for dining with RASORAA!');
-      return;
-    }
     setPaying(true);
     setPayMessage('');
     try {
-      const updated = await apiRequest<OrderRecord>(`/orders/${activeOrder.id}/pay`, {
+      const res = await apiRequest<{
+        mode?: 'PHONEPE' | 'SANDBOX_DEMO';
+        redirectUrl?: string;
+        merchantTransactionId?: string;
+        alreadyPaid?: boolean;
+      }>(`/orders/${activeOrder.id}/phonepe/initiate`, {
         method: 'POST',
-        body: JSON.stringify({ method: payMethod }),
+        body: JSON.stringify({
+          redirectUrl: `${window.location.origin}/order?table=${encodeURIComponent(table)}`,
+        }),
       });
-      setActiveOrder(updated);
-      setPayMessage(`Payment successful via ${payMethod}! Thank you for dining at RASORAA.`);
+      if (res.alreadyPaid) {
+        const refreshed = await apiRequest<OrderRecord>(`/orders/${activeOrder.id}/status`);
+        setActiveOrder(refreshed);
+        return;
+      }
+      if (res.mode === 'PHONEPE' && res.redirectUrl) {
+        window.location.href = res.redirectUrl;
+        return;
+      }
+      if (res.merchantTransactionId) {
+        setPhonePeDemoTxnId(res.merchantTransactionId);
+      }
     } catch (error) {
-      setPayMessage(error instanceof Error ? error.message : 'Payment failed. Please try again.');
+      setPayMessage(error instanceof Error ? error.message : 'Could not start PhonePe payment.');
     } finally {
       setPaying(false);
     }
   }
 
-  // Require Sign Up / Log In for QR Dine-In before browsing & ordering
-  const requiresAuthGate = !online && authChecked && !customer;
+  async function completeSandboxPhonePePayment() {
+    if (!activeOrder || !phonePeDemoTxnId || paying) return;
+    setPaying(true);
+    setPayMessage('');
+    try {
+      const updated = await apiRequest<OrderRecord>(`/orders/${activeOrder.id}/phonepe/verify`, {
+        method: 'POST',
+        body: JSON.stringify({ merchantTransactionId: phonePeDemoTxnId }),
+      });
+      setActiveOrder(updated);
+      setPhonePeDemoTxnId(null);
+      setPayMessage('Payment successful via PhonePe! Thank you for dining with RASORAA.');
+    } catch (error) {
+      setPayMessage(error instanceof Error ? error.message : 'PhonePe verification failed.');
+    } finally {
+      setPaying(false);
+    }
+  }
+
+  const isReadyToServe = activeOrder?.status === 'READY' || activeOrder?.status === 'COMPLETED';
+  const isPreparing = activeOrder?.status === 'PREPARING' || activeOrder?.status === 'CONFIRMED';
 
   return (
     <main className="min-h-screen bg-[#f5f0e2] pb-28 text-[#26352b]">
@@ -330,369 +349,255 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
               <button
                 type="button"
                 onClick={() => setBillOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#174f31] px-3 py-1.5 text-xs font-semibold text-white"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#5f259f] px-3 py-1.5 text-xs font-semibold text-white"
               >
                 <Receipt size={13} />
                 <span>{activeOrder.paymentStatus === 'PAID' ? 'Receipt' : 'Pay Bill'}</span>
-              </button>
-            )}
-
-            {customer && (
-              <button
-                type="button"
-                onClick={handleSignOut}
-                title="Sign out"
-                className="rounded-full border border-[#cdbb91] bg-white/60 p-1.5 text-[#596052] hover:text-[#26352b]"
-              >
-                <LogOut size={14} />
               </button>
             )}
           </div>
         </div>
       </header>
 
-      {/* QR Scan Table Registration + Sign Up / Log In Gate */}
-      {requiresAuthGate ? (
-        <section className="mx-auto max-w-md px-4 pt-8">
-          <div className="rounded-3xl border border-[#d5c7a6] bg-[#f8f3e5] p-6 shadow-lg sm:p-8">
-            <div className="mb-5 text-center">
-              <div className="mx-auto mb-3 inline-flex items-center gap-2 rounded-full border border-[#174f31]/30 bg-[#e7f2e8] px-3.5 py-1 text-xs font-semibold text-[#174f31]">
-                <ShieldCheck size={14} />
-                <span>Table {table} Registered</span>
-              </div>
-              <h1 className="font-serif text-2xl font-semibold text-[#26352b]">
-                {authMode === 'signup' ? 'Quick Sign Up to Order' : 'Welcome Back'}
-              </h1>
-              <p className="mt-1.5 text-xs leading-relaxed text-[#596052]">
-                Your table <strong className="text-[#26352b]">{table}</strong> is linked. Sign up or log in with your mobile number to view the menu and place your order.
-              </p>
-            </div>
+      <section className="mx-auto max-w-3xl px-4 pt-6">
+        <div className="flex items-center gap-2 text-xs font-medium text-[#16836b]">
+          <MapPin size={14} />
+          <span>39, Ambalathadayar Madam St, Heritage Town, Puducherry, 605001</span>
+        </div>
+        <h1 className="mt-3 font-serif text-3xl leading-tight sm:text-4xl">
+          {online ? 'Order online' : `Menu for Table ${table}`}
+        </h1>
+        <p className="mt-2 text-sm leading-relaxed text-[#596052]">
+          {online
+            ? 'Choose dishes for delivery.'
+            : 'Add dishes to your cart and place your order directly to the kitchen. Pay easily with PhonePe after your meal.'}
+        </p>
 
-            {/* Mode Toggle */}
-            <div className="mb-5 grid grid-cols-2 rounded-xl border border-[#d9cba9] bg-[#efe7d2] p-1 text-xs font-semibold">
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthMode('signup');
-                  setAuthError('');
-                }}
-                className={`rounded-lg py-2 transition-colors ${
-                  authMode === 'signup' ? 'bg-[#174f31] text-white' : 'text-[#596052]'
-                }`}
-              >
-                Sign Up
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthMode('login');
-                  setAuthError('');
-                }}
-                className={`rounded-lg py-2 transition-colors ${
-                  authMode === 'login' ? 'bg-[#174f31] text-white' : 'text-[#596052]'
-                }`}
-              >
-                Log In
-              </button>
-            </div>
-
-            <form onSubmit={otpSent ? handleVerifyOtp : handleRequestOtp} className="space-y-4">
-              {authMode === 'signup' && (
-                <div>
-                  <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#354339]">
-                    Your Name
-                  </label>
-                  <div className="relative">
-                    <UserIcon className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8e6c3c]" />
-                    <input
-                      type="text"
-                      required
-                      readOnly={otpSent}
-                      value={authName}
-                      onChange={(e) => setAuthName(e.target.value)}
-                      placeholder="Enter your name"
-                      className="w-full rounded-xl border border-[#d9cba9] bg-white py-3 pl-10 pr-3 text-sm outline-none focus:border-[#174f31]"
-                    />
-                  </div>
-                </div>
-              )}
-
-              <div>
-                <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#354339]">
-                  Mobile Number
-                </label>
-                <div className="relative">
-                  <Phone className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8e6c3c]" />
-                  <input
-                    type="tel"
-                    inputMode="tel"
-                    required
-                    readOnly={otpSent}
-                    value={authPhone}
-                    onChange={(e) => setAuthPhone(e.target.value)}
-                    placeholder="+91 98765 43210"
-                    className="w-full rounded-xl border border-[#d9cba9] bg-white py-3 pl-10 pr-3 text-sm outline-none focus:border-[#174f31]"
-                  />
-                </div>
-              </div>
-
-              {otpSent && (
-                <div>
-                  <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#354339]">
-                    6-Digit OTP Code
-                  </label>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={6}
-                    required
-                    value={otp}
-                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-                    placeholder="Enter 6-digit code"
-                    className="w-full rounded-xl border border-[#d9cba9] bg-white px-4 py-3 text-center font-mono text-base tracking-[0.35em] outline-none focus:border-[#174f31]"
-                  />
-                  {devOtpHint && (
-                    <p className="mt-1.5 rounded-lg bg-[#e7f2e8] px-3 py-1.5 text-center font-mono text-xs text-[#174f31]">
-                      Dev OTP: <strong>{devOtpHint}</strong>
-                    </p>
+        {/* Live Kitchen Order Tracker & Ready-for-Serving Notification */}
+        {activeOrder && (
+          <div
+            role="status"
+            className={`mt-5 rounded-2xl border p-4 shadow-sm transition-all ${
+              activeOrder.paymentStatus === 'PAID'
+                ? 'border-[#174f31]/30 bg-[#e7f2e8]'
+                : isReadyToServe
+                ? 'border-emerald-600 bg-emerald-50 ring-2 ring-emerald-500/30'
+                : 'border-[#d5c7a6] bg-[#f8f3e5]'
+            }`}
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <div
+                  className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
+                    activeOrder.paymentStatus === 'PAID'
+                      ? 'bg-[#174f31] text-white'
+                      : isReadyToServe
+                      ? 'animate-bounce bg-emerald-600 text-white'
+                      : isPreparing
+                      ? 'bg-amber-600 text-white'
+                      : 'bg-[#174f31]/15 text-[#174f31]'
+                  }`}
+                >
+                  {activeOrder.paymentStatus === 'PAID' ? (
+                    <CheckCircle2 size={18} />
+                  ) : isReadyToServe ? (
+                    <BellRing size={18} />
+                  ) : isPreparing ? (
+                    <Flame size={18} />
+                  ) : (
+                    <Clock size={18} />
                   )}
                 </div>
-              )}
 
-              {authError && (
-                <p role="alert" className="rounded-xl bg-red-50 p-3 text-xs text-red-700">
-                  {authError}
-                </p>
-              )}
-
-              <button
-                type="submit"
-                disabled={authBusy}
-                className="w-full rounded-xl bg-[#174f31] py-3.5 text-sm font-bold text-white transition-colors hover:bg-[#143d22] disabled:opacity-50"
-              >
-                {authBusy
-                  ? 'Please wait…'
-                  : otpSent
-                  ? 'Verify & View Menu'
-                  : 'Send Verification Code'}
-              </button>
-
-              {otpSent && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOtpSent(false);
-                    setOtp('');
-                    setDevOtpHint('');
-                  }}
-                  className="w-full text-center text-xs font-medium text-[#596052] hover:underline"
-                >
-                  Change mobile number
-                </button>
-              )}
-            </form>
-          </div>
-        </section>
-      ) : (
-        <>
-          {/* Logged-in Guest & Table Banner */}
-          <section className="mx-auto max-w-3xl px-4 pt-6">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-[#16836b]">
-              <div className="flex items-center gap-2">
-                <MapPin size={14} />
-                <span>39, Ambalathadayar Madam St, Heritage Town, Puducherry</span>
-              </div>
-              {customer && (
-                <span className="rounded-full bg-[#e7f2e8] px-3 py-1 font-semibold text-[#174f31]">
-                  {customer.name ? `${customer.name} · ` : ''}
-                  {customer.phone}
-                </span>
-              )}
-            </div>
-
-            <h1 className="mt-3 font-serif text-3xl leading-tight sm:text-4xl">
-              {online ? 'Order online' : `Menu for Table ${table}`}
-            </h1>
-            <p className="mt-2 text-sm leading-relaxed text-[#596052]">
-              {online
-                ? 'Choose dishes for delivery. Pay on delivery for now.'
-                : 'Select your dishes below. Once your order is placed, you can pay your bill directly from your phone.'}
-            </p>
-
-            {/* Active Order / Pay Bill Banner */}
-            {activeOrder && (
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#174f31]/30 bg-[#e7f2e8] p-4">
                 <div>
                   <p className="text-xs font-bold uppercase tracking-wider text-[#174f31]">
-                    {activeOrder.paymentStatus === 'PAID' ? 'Bill Paid' : 'Active Table Order'} ·{' '}
-                    {activeOrder.orderNumber}
+                    {activeOrder.orderNumber} · Table {activeOrder.table?.code || table}
                   </p>
-                  <p className="mt-0.5 text-sm font-semibold text-[#26352b]">
-                    Total: {formatRupees(activeOrder.totalPaise)} · Status: {activeOrder.status}
+                  <p className="mt-0.5 font-serif text-lg font-semibold text-[#26352b]">
+                    {activeOrder.paymentStatus === 'PAID'
+                      ? 'Bill Paid via PhonePe — Thank You!'
+                      : isReadyToServe
+                      ? 'Your items are cooked and ready for serving!'
+                      : isPreparing
+                      ? 'Chef is preparing your order…'
+                      : 'Order sent to the kitchen'}
+                  </p>
+                  <p className="mt-1 text-xs text-[#596052]">
+                    {activeOrder.items.map((i) => `${i.quantity}× ${i.itemName}`).join(', ')} · Total:{' '}
+                    <strong>{formatRupees(activeOrder.totalPaise)}</strong>
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setBillOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#174f31] px-4 py-2 text-xs font-bold text-white"
-                >
-                  <CreditCard size={14} />
-                  <span>{activeOrder.paymentStatus === 'PAID' ? 'View Receipt' : 'Pay Bill'}</span>
-                </button>
               </div>
-            )}
 
-            <label className="mt-5 flex items-center gap-2 rounded-xl border border-[#d9cba9] bg-white/70 px-3 py-3">
-              <Search size={18} className="text-[#7b6b4b]" />
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search dishes"
-                className="w-full bg-transparent text-sm outline-none"
-                aria-label="Search dishes"
-              />
-            </label>
+              <button
+                type="button"
+                onClick={() => setBillOpen(true)}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold text-white shadow-sm ${
+                  activeOrder.paymentStatus === 'PAID'
+                    ? 'bg-[#174f31]'
+                    : 'bg-[#5f259f] hover:bg-[#4c1d80]'
+                }`}
+              >
+                <Smartphone size={14} />
+                <span>
+                  {activeOrder.paymentStatus === 'PAID'
+                    ? 'View Receipt'
+                    : `Pay with PhonePe · ${formatRupees(activeOrder.totalPaise)}`}
+                </span>
+              </button>
+            </div>
+          </div>
+        )}
 
-            <nav
-              aria-label="Menu categories"
-              className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-2"
+        <label className="mt-5 flex items-center gap-2 rounded-xl border border-[#d9cba9] bg-white/70 px-3 py-3">
+          <Search size={18} className="text-[#7b6b4b]" />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search dishes"
+            className="w-full bg-transparent text-sm outline-none"
+            aria-label="Search dishes"
+          />
+        </label>
+
+        <nav
+          aria-label="Menu categories"
+          className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-2"
+        >
+          {categories.map((category) => (
+            <button
+              key={category}
+              type="button"
+              onClick={() => {
+                setActive(category);
+                if (category !== 'All')
+                  setCollapsed((prev) => {
+                    const next = new Set(prev);
+                    next.delete(category);
+                    return next;
+                  });
+              }}
+              className={
+                'shrink-0 rounded-full border px-4 py-2 text-xs font-semibold ' +
+                (active === category
+                  ? 'border-[#174f31] bg-[#174f31] text-white'
+                  : 'border-[#d9cba9] bg-white/60 text-[#374338]')
+              }
             >
-              {categories.map((category) => (
-                <button
-                  key={category}
-                  type="button"
-                  onClick={() => {
-                    setActive(category);
-                    if (category !== 'All')
-                      setCollapsed((prev) => {
-                        const next = new Set(prev);
-                        next.delete(category);
-                        return next;
-                      });
-                  }}
-                  className={
-                    'shrink-0 rounded-full border px-4 py-2 text-xs font-semibold ' +
-                    (active === category
-                      ? 'border-[#174f31] bg-[#174f31] text-white'
-                      : 'border-[#d9cba9] bg-white/60 text-[#374338]')
-                  }
-                >
-                  {category}
-                </button>
-              ))}
-            </nav>
-          </section>
+              {category}
+            </button>
+          ))}
+        </nav>
+      </section>
 
-          {/* Menu Categories & Dishes */}
-          <section className="mx-auto max-w-3xl space-y-7 px-4 pb-8 pt-3" aria-label="Menu dishes">
-            {loading && (
-              <p className="rounded-xl border border-[#ded2b7] bg-white/60 p-5 text-center text-sm">
-                Loading menu…
-              </p>
-            )}
-            {menuError && (
-              <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-800">
-                {menuError}. Check that the backend is running.
-              </p>
-            )}
-            {visible.map((category) => {
-              const expanded = !collapsed.has(category.name) || !!search.trim();
-              const sectionId = 'category-' + category.id;
-              return (
-                <div key={category.id}>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setCollapsed((prev) => {
-                        const next = new Set(prev);
-                        next.has(category.name) ? next.delete(category.name) : next.add(category.name);
-                        return next;
-                      })
-                    }
-                    aria-expanded={expanded}
-                    aria-controls={sectionId}
-                    className="mb-3 flex w-full items-center gap-2 border-b border-[#d9cba9] pb-2 text-left"
-                  >
-                    <Utensils size={15} className="text-[#16836b]" />
-                    <span className="font-serif text-xl">{category.name}</span>
-                    <span className="ml-auto text-xs text-[#687060]">{category.items.length} dishes</span>
-                    <ChevronDown
-                      size={17}
-                      className={'transition-transform ' + (expanded ? 'rotate-180' : '')}
-                    />
-                  </button>
-                  <div
-                    id={sectionId}
-                    hidden={!expanded}
-                    className="divide-y divide-[#e2d8c2] rounded-2xl border border-[#ded2b7] bg-white/60 px-4"
-                  >
-                    {category.items.map((item) => {
-                      const quantity = cart.find((line) => line.id === item.id)?.quantity ?? 0;
-                      return (
-                        <article key={item.id} className="flex items-center justify-between gap-3 py-3.5">
-                          <div className="flex min-w-0 items-center gap-3">
-                            {item.imageUrl && (
-                              <img
-                                src={item.imageUrl}
-                                alt={item.name}
-                                className="h-14 w-14 shrink-0 rounded-xl border border-[#ded2b7] object-cover"
-                              />
-                            )}
-                            <div className="min-w-0">
-                              <h3 className="text-sm font-semibold leading-snug">{item.name}</h3>
-                              {item.description && (
-                                <p className="mt-1 text-xs text-[#687060]">{item.description}</p>
-                              )}
-                              <p className="mt-1 text-sm font-medium text-[#167451]">
-                                {formatRupees(item.currentPricePaise)}
-                              </p>
-                            </div>
-                          </div>
-                          {quantity === 0 ? (
-                            <button
-                              type="button"
-                              onClick={() => changeQuantity(item, category.name, 1)}
-                              className="shrink-0 rounded-full border border-[#1b6a43] px-4 py-1.5 text-xs font-bold uppercase text-[#175638]"
-                            >
-                              Add
-                            </button>
-                          ) : (
-                            <div className="flex shrink-0 items-center gap-3 rounded-full bg-[#174f31] px-2 py-1 text-white">
-                              <button
-                                type="button"
-                                onClick={() => changeQuantity(item, category.name, -1)}
-                                aria-label={'Remove one ' + item.name}
-                              >
-                                <Minus size={15} />
-                              </button>
-                              <span className="min-w-4 text-center text-sm">{quantity}</span>
-                              <button
-                                type="button"
-                                onClick={() => changeQuantity(item, category.name, 1)}
-                                aria-label={'Add one ' + item.name}
-                              >
-                                <Plus size={15} />
-                              </button>
-                            </div>
+      {/* Menu Dishes */}
+      <section className="mx-auto max-w-3xl space-y-7 px-4 pb-8 pt-3" aria-label="Menu dishes">
+        {loading && (
+          <p className="rounded-xl border border-[#ded2b7] bg-white/60 p-5 text-center text-sm">
+            Loading menu…
+          </p>
+        )}
+        {menuError && (
+          <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-800">
+            {menuError}. Check that the backend is running.
+          </p>
+        )}
+        {visible.map((category) => {
+          const expanded = !collapsed.has(category.name) || !!search.trim();
+          const sectionId = 'category-' + category.id;
+          return (
+            <div key={category.id}>
+              <button
+                type="button"
+                onClick={() =>
+                  setCollapsed((prev) => {
+                    const next = new Set(prev);
+                    next.has(category.name) ? next.delete(category.name) : next.add(category.name);
+                    return next;
+                  })
+                }
+                aria-expanded={expanded}
+                aria-controls={sectionId}
+                className="mb-3 flex w-full items-center gap-2 border-b border-[#d9cba9] pb-2 text-left"
+              >
+                <Utensils size={15} className="text-[#16836b]" />
+                <span className="font-serif text-xl">{category.name}</span>
+                <span className="ml-auto text-xs text-[#687060]">{category.items.length} dishes</span>
+                <ChevronDown
+                  size={17}
+                  className={'transition-transform ' + (expanded ? 'rotate-180' : '')}
+                />
+              </button>
+              <div
+                id={sectionId}
+                hidden={!expanded}
+                className="divide-y divide-[#e2d8c2] rounded-2xl border border-[#ded2b7] bg-white/60 px-4"
+              >
+                {category.items.map((item) => {
+                  const quantity = cart.find((line) => line.id === item.id)?.quantity ?? 0;
+                  return (
+                    <article key={item.id} className="flex items-center justify-between gap-3 py-3.5">
+                      <div className="flex min-w-0 items-center gap-3">
+                        {item.imageUrl && (
+                          <img
+                            src={item.imageUrl}
+                            alt={item.name}
+                            className="h-14 w-14 shrink-0 rounded-xl border border-[#ded2b7] object-cover"
+                          />
+                        )}
+                        <div className="min-w-0">
+                          <h3 className="text-sm font-semibold leading-snug">{item.name}</h3>
+                          {item.description && (
+                            <p className="mt-1 text-xs text-[#687060]">{item.description}</p>
                           )}
-                        </article>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })}
-            {!loading && !menuError && visible.length === 0 && (
-              <p className="rounded-xl border border-[#ded2b7] bg-white/60 p-5 text-center text-sm">
-                No dishes match your search.
-              </p>
-            )}
-          </section>
-        </>
-      )}
+                          <p className="mt-1 text-sm font-medium text-[#167451]">
+                            {formatRupees(item.currentPricePaise)}
+                          </p>
+                        </div>
+                      </div>
+                      {quantity === 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => changeQuantity(item, category.name, 1)}
+                          className="shrink-0 rounded-full border border-[#1b6a43] px-4 py-1.5 text-xs font-bold uppercase text-[#175638]"
+                        >
+                          Add
+                        </button>
+                      ) : (
+                        <div className="flex shrink-0 items-center gap-3 rounded-full bg-[#174f31] px-2 py-1 text-white">
+                          <button
+                            type="button"
+                            onClick={() => changeQuantity(item, category.name, -1)}
+                            aria-label={'Remove one ' + item.name}
+                          >
+                            <Minus size={15} />
+                          </button>
+                          <span className="min-w-4 text-center text-sm">{quantity}</span>
+                          <button
+                            type="button"
+                            onClick={() => changeQuantity(item, category.name, 1)}
+                            aria-label={'Add one ' + item.name}
+                          >
+                            <Plus size={15} />
+                          </button>
+                        </div>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+        {!loading && !menuError && visible.length === 0 && (
+          <p className="rounded-xl border border-[#ded2b7] bg-white/60 p-5 text-center text-sm">
+            No dishes match your search.
+          </p>
+        )}
+      </section>
 
       {/* Floating Cart Button */}
-      {!requiresAuthGate && itemCount > 0 && (
+      {itemCount > 0 && (
         <button
           type="button"
           onClick={() => setCartOpen(true)}
@@ -700,13 +605,13 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
         >
           <span className="flex items-center gap-3">
             <ShoppingBag size={20} />
-            <span className="text-sm font-semibold">View order · {itemCount} items</span>
+            <span className="text-sm font-semibold">View cart · {itemCount} items</span>
           </span>
           <span className="text-sm font-bold">{formatRupees(total)} →</span>
         </button>
       )}
 
-      {/* Cart & Checkout Modal */}
+      {/* Cart & Place Order Modal */}
       {cartOpen && (
         <div
           className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center sm:p-4"
@@ -722,7 +627,7 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#16836b]">
-                  {online ? 'Delivery order' : `Registered Table ${table}`}
+                  {online ? 'Delivery order' : `Table ${table}`}
                 </p>
                 <h2 id="cart-title" className="mt-1 font-serif text-2xl">
                   Your order
@@ -843,19 +748,19 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
                 disabled={submitting || !cart.length}
                 className="w-full rounded-xl bg-[#174f31] px-4 py-3.5 text-sm font-bold text-white disabled:opacity-50"
               >
-                {submitting ? 'Placing order…' : 'Place Order'}
+                {submitting ? 'Sending to Kitchen…' : 'Place Order'}
               </button>
               <p className="text-center text-[11px] text-[#6c6c5b]">
                 {online
                   ? 'Delivery details and availability will be confirmed by restaurant staff.'
-                  : `Order will be sent to the kitchen for Table ${table}. You can pay the bill right after.`}
+                  : `You will be notified when Table ${table}'s order is cooked and ready, and can pay via PhonePe after dining.`}
               </p>
             </form>
           </section>
         </div>
       )}
 
-      {/* Bill & Payment Modal (Post-Order Completion) */}
+      {/* Bill & PhonePe Payment Gateway Modal */}
       {billOpen && activeOrder && (
         <div
           className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center sm:p-4"
@@ -874,7 +779,7 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
                   Table {activeOrder.table?.code || table} · {activeOrder.orderNumber}
                 </p>
                 <h2 id="bill-title" className="mt-1 font-serif text-2xl">
-                  {activeOrder.paymentStatus === 'PAID' ? 'Payment Receipt' : 'Order Placed · Pay Bill'}
+                  {activeOrder.paymentStatus === 'PAID' ? 'PhonePe Payment Receipt' : 'Table Bill & PhonePe Pay'}
                 </h2>
               </div>
               <button type="button" onClick={() => setBillOpen(false)} aria-label="Close bill">
@@ -886,11 +791,11 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
               <div className="mt-4 flex items-center gap-3 rounded-2xl border border-[#174f31]/30 bg-[#e7f2e8] p-4 text-[#174f31]">
                 <CheckCircle2 size={24} className="shrink-0" />
                 <div>
-                  <p className="text-sm font-bold">Bill Paid Successfully</p>
+                  <p className="text-sm font-bold">Paid Successfully via PhonePe</p>
                   <p className="text-xs">
-                    {activeOrder.payments?.[0]?.provider
-                      ? `Paid via ${activeOrder.payments[0].provider} (${activeOrder.payments[0].providerPaymentId})`
-                      : 'Payment settled. Thank you for dining with RASORAA!'}
+                    {activeOrder.payments?.[0]?.providerPaymentId
+                      ? `Transaction ID: ${activeOrder.payments[0].providerPaymentId}`
+                      : 'Thank you for dining with RASORAA!'}
                   </p>
                 </div>
               </div>
@@ -913,77 +818,73 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
               </div>
             </div>
 
+            {payMessage && (
+              <p role="status" className="mt-4 rounded-xl bg-[#e7f2e8] p-3 text-xs text-[#174f31]">
+                {payMessage}
+              </p>
+            )}
+
             {activeOrder.paymentStatus !== 'PAID' ? (
-              <div className="mt-5 space-y-4">
-                <div>
-                  <p className="mb-2 text-xs font-bold uppercase tracking-wider text-[#354339]">
-                    Choose Payment Method
-                  </p>
-                  <div className="grid grid-cols-3 gap-2 text-xs font-semibold">
-                    <button
-                      type="button"
-                      onClick={() => setPayMethod('UPI')}
-                      className={`flex flex-col items-center gap-1.5 rounded-xl border p-3 ${
-                        payMethod === 'UPI'
-                          ? 'border-[#174f31] bg-[#e7f2e8] text-[#174f31]'
-                          : 'border-[#d9cba9] bg-white text-[#596052]'
-                      }`}
-                    >
-                      <Smartphone size={18} />
-                      <span>UPI / QR</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPayMethod('CARD')}
-                      className={`flex flex-col items-center gap-1.5 rounded-xl border p-3 ${
-                        payMethod === 'CARD'
-                          ? 'border-[#174f31] bg-[#e7f2e8] text-[#174f31]'
-                          : 'border-[#d9cba9] bg-white text-[#596052]'
-                      }`}
-                    >
-                      <CreditCard size={18} />
-                      <span>Card</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPayMethod('COUNTER')}
-                      className={`flex flex-col items-center gap-1.5 rounded-xl border p-3 ${
-                        payMethod === 'COUNTER'
-                          ? 'border-[#174f31] bg-[#e7f2e8] text-[#174f31]'
-                          : 'border-[#d9cba9] bg-white text-[#596052]'
-                      }`}
-                    >
-                      <Receipt size={18} />
-                      <span>At Counter</span>
-                    </button>
+              phonePeDemoTxnId ? (
+                <div className="mt-5 rounded-2xl border border-[#5f259f]/30 bg-white p-5 shadow-inner">
+                  <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
+                    <div className="flex items-center gap-2">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#5f259f] text-sm font-bold text-white">
+                        पे
+                      </span>
+                      <div>
+                        <p className="text-sm font-bold text-[#5f259f]">PhonePe Checkout</p>
+                        <p className="text-[11px] text-neutral-500">Txn: {phonePeDemoTxnId}</p>
+                      </div>
+                    </div>
+                    <span className="font-mono text-base font-bold text-[#26352b]">
+                      {formatRupees(activeOrder.totalPaise)}
+                    </span>
                   </div>
-                </div>
-
-                {payMessage && (
-                  <p role="status" className="rounded-xl bg-[#e7f2e8] p-3 text-xs text-[#174f31]">
-                    {payMessage}
+                  <p className="mt-3 text-xs text-neutral-600">
+                    Pay using PhonePe UPI, GPay, Paytm, or Debit/Credit Card. *(Sandbox Demo Mode active until live PhonePe Merchant ID is added to `backend/.env`.)*
                   </p>
-                )}
-
+                  <div className="mt-4 grid grid-cols-2 gap-2 text-xs text-neutral-700">
+                    <div className="flex items-center gap-2 rounded-xl border border-[#5f259f]/30 bg-[#5f259f]/5 p-2.5 font-semibold text-[#5f259f]">
+                      <Smartphone size={16} />
+                      <span>UPI / PhonePe</span>
+                    </div>
+                    <div className="flex items-center gap-2 rounded-xl border border-neutral-200 p-2.5 font-semibold">
+                      <CreditCard size={16} />
+                      <span>Card / NetBanking</span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={paying}
+                    onClick={completeSandboxPhonePePayment}
+                    className="mt-4 w-full rounded-xl bg-[#5f259f] py-3.5 text-sm font-bold text-white hover:bg-[#4c1d80] disabled:opacity-50"
+                  >
+                    {paying ? 'Verifying Payment…' : `Complete PhonePe Pay · ${formatRupees(activeOrder.totalPaise)}`}
+                  </button>
+                </div>
+              ) : (
                 <button
                   type="button"
                   disabled={paying}
-                  onClick={handlePayBill}
-                  className="w-full rounded-xl bg-[#174f31] py-3.5 text-sm font-bold text-white transition-colors hover:bg-[#143d22] disabled:opacity-50"
+                  onClick={startPhonePePayment}
+                  className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#5f259f] py-3.5 text-sm font-bold text-white transition-colors hover:bg-[#4c1d80] disabled:opacity-50"
                 >
-                  {paying
-                    ? 'Processing Payment…'
-                    : payMethod === 'COUNTER'
-                    ? 'Confirm Pay at Counter'
-                    : `Pay Bill · ${formatRupees(activeOrder.totalPaise)}`}
+                  <span className="flex h-5 w-5 items-center justify-center rounded bg-white text-xs font-extrabold text-[#5f259f]">
+                    पे
+                  </span>
+                  <span>{paying ? 'Connecting to PhonePe…' : `Pay with PhonePe · ${formatRupees(activeOrder.totalPaise)}`}</span>
                 </button>
-              </div>
+              )
             ) : (
               <button
                 type="button"
                 onClick={() => {
                   setBillOpen(false);
                   setActiveOrder(null);
+                  try {
+                    sessionStorage.removeItem(activeOrderStorageKey);
+                  } catch {}
                 }}
                 className="mt-5 w-full rounded-xl bg-[#174f31] py-3.5 text-sm font-bold text-white"
               >
