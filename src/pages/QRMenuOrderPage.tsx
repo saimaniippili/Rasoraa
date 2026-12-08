@@ -1,5 +1,5 @@
 ﻿import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams, Link } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import {
   Minus,
   Plus,
@@ -73,7 +73,7 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
   const rawTable = params.get('table')?.trim() ?? '';
   const validParamTable = /^[A-Za-z0-9-]{1,16}$/.test(rawTable) ? rawTable.toUpperCase() : '';
 
-  const [table] = useState<string>(() => {
+  const [table, setTable] = useState<string>(() => {
     if (validParamTable) {
       try {
         sessionStorage.setItem(TABLE_STORAGE_KEY, validParamTable);
@@ -87,7 +87,7 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
     return 'T01';
   });
 
-  const activeOrderStorageKey = `rasoraa_active_order_${online ? 'ONLINE' : table}`;
+  const activeOrderStorageKey = `rasoraa_active_order_${table}`;
 
   // Menu & Cart state
   const [menu, setMenu] = useState<MenuCategory[]>([]);
@@ -99,13 +99,6 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
   const [cart, setCart] = useState<CartLine[]>([]);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
-  const [address, setAddress] = useState({
-    line1: '',
-    landmark: '',
-    city: 'Puducherry',
-    state: 'Puducherry',
-    postalCode: '',
-  });
   const [cartOpen, setCartOpen] = useState(false);
   const [notice, setNotice] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -233,13 +226,11 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
         method: 'POST',
         headers: { 'Idempotency-Key': crypto.randomUUID() },
         body: JSON.stringify({
-          channel: online ? 'ONLINE_DELIVERY' : 'DINE_IN_QR',
-          paymentMethod: online ? 'ON_DELIVERY' : 'AT_RESTAURANT',
+          channel: 'DINE_IN_QR',
+          paymentMethod: 'AT_RESTAURANT',
           customerName: name.trim(),
           customerPhone: phone.trim(),
-          ...(online
-            ? { deliveryAddress: { recipient: name.trim(), phone: phone.trim(), ...address } }
-            : { tableCode: table }),
+          tableCode: table,
           items: cart.map(({ id, quantity }) => ({ menuItemId: id, quantity })),
         }),
       });
@@ -331,19 +322,10 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
           </div>
 
           <div className="flex items-center gap-2">
-            {online ? (
-              <Link
-                to="/order"
-                className="rounded-full border border-[#cdbb91] bg-white/50 px-3 py-1.5 text-xs font-semibold"
-              >
-                Dine-in QR
-              </Link>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#174f31]/30 bg-[#e7f2e8] px-3 py-1.5 text-xs font-semibold text-[#174f31]">
-                <span className="h-2 w-2 rounded-full bg-[#174f31]" />
-                Table {table}
-              </span>
-            )}
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#174f31]/30 bg-[#e7f2e8] px-3 py-1.5 text-xs font-semibold text-[#174f31]">
+              <span className="h-2 w-2 rounded-full bg-[#174f31]" />
+              Table {table}
+            </span>
 
             {activeOrder && (
               <button
@@ -694,47 +676,30 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
                 />
               </label>
 
-              {online && (
-                <>
-                  <label className="block text-xs font-semibold">
-                    Delivery address
-                    <input
-                      required
-                      value={address.line1}
-                      onChange={(e) => setAddress({ ...address, line1: e.target.value })}
-                      className="mt-1.5 w-full rounded-xl border border-[#d9cba9] bg-white px-3 py-3 text-sm"
-                      placeholder="House, street, area"
-                    />
-                  </label>
-                  <label className="block text-xs font-semibold">
-                    Landmark (optional)
-                    <input
-                      value={address.landmark}
-                      onChange={(e) => setAddress({ ...address, landmark: e.target.value })}
-                      className="mt-1.5 w-full rounded-xl border border-[#d9cba9] bg-white px-3 py-3 text-sm"
-                    />
-                  </label>
-                  <div className="grid grid-cols-2 gap-3">
-                    <label className="block text-xs font-semibold">
-                      City
-                      <input
-                        required
-                        value={address.city}
-                        onChange={(e) => setAddress({ ...address, city: e.target.value })}
-                        className="mt-1.5 w-full rounded-xl border border-[#d9cba9] bg-white px-3 py-3 text-sm"
-                      />
-                    </label>
-                    <label className="block text-xs font-semibold">
-                      Postal code
-                      <input
-                        required
-                        value={address.postalCode}
-                        onChange={(e) => setAddress({ ...address, postalCode: e.target.value })}
-                        className="mt-1.5 w-full rounded-xl border border-[#d9cba9] bg-white px-3 py-3 text-sm"
-                      />
-                    </label>
-                  </div>
-                </>
+              {!validParamTable && (
+                <label className="block text-xs font-semibold">
+                  Table number
+                  <select
+                    value={table}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setTable(next);
+                      try {
+                        sessionStorage.setItem(TABLE_STORAGE_KEY, next);
+                      } catch {}
+                    }}
+                    className="mt-1.5 w-full rounded-xl border border-[#d9cba9] bg-white px-3 py-3 text-sm"
+                  >
+                    {Array.from({ length: 12 }, (_, idx) => {
+                      const code = `T${String(idx + 1).padStart(2, '0')}`;
+                      return (
+                        <option key={code} value={code}>
+                          Table {code}
+                        </option>
+                      );
+                    })}
+                  </select>
+                </label>
               )}
 
               {notice && (
@@ -751,9 +716,7 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
                 {submitting ? 'Sending to Kitchen…' : 'Place Order'}
               </button>
               <p className="text-center text-[11px] text-[#6c6c5b]">
-                {online
-                  ? 'Delivery details and availability will be confirmed by restaurant staff.'
-                  : `You will be notified when Table ${table}'s order is cooked and ready, and can pay via PhonePe after dining.`}
+                {`You will be notified when Table ${table}'s order is cooked and ready, and can pay via PhonePe after dining.`}
               </p>
             </form>
           </section>
