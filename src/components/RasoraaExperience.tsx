@@ -563,7 +563,7 @@ export const RasoraaExperience: React.FC = () => {
             </p>
 
             {/* Chef's Fresh Preparation Pledge from Official Menu */}
-            <div className="max-w-2xl mx-auto p-4 sm:p-5 rounded-2xl bg-[#4A4D3D] border border-[#EDE8D4]/30 text-xs text-[#EDE8D4] font-light leading-relaxed text-center shadow-xl">
+            <div className="pledge-card max-w-2xl mx-auto p-4 sm:p-5 rounded-2xl bg-[#4A4D3D] border border-[#EDE8D4]/30 text-xs text-[#FAF8F5] font-light leading-relaxed text-center shadow-xl">
               <span className="font-serif italic text-base text-[#EDE8D4] block pb-1">
                 “Fresh • Elegant • Authentic Dining Experience”
               </span>
@@ -713,7 +713,7 @@ export const RasoraaExperience: React.FC = () => {
             </div>
             {/* Right: Bespoke Reservation Form */}
             <div className="lg:col-span-7">
-              <div className="p-5 sm:p-7 rounded-2xl bg-gradient-to-b from-[#4B4E3E] to-[#3E4133] border border-[#EDE8D4]/30 shadow-2xl text-left">
+              <div className="sanctuary-suite-card p-5 sm:p-7 rounded-2xl bg-gradient-to-b from-[#4B4E3E] to-[#3E4133] border border-[#EDE8D4]/30 shadow-2xl text-left">
                 {isBookingSuccess ? (
                   <motion.div
                     initial={{ opacity: 0, scale: 0.95 }}
@@ -793,7 +793,7 @@ export const RasoraaExperience: React.FC = () => {
                             onBlur={() => setGuestCountInput(String(guestCount))}
                             className="w-full appearance-none border-0 bg-transparent p-0 text-center text-[#FAF8F5] outline-none ring-0"
                           />
-                          <span className="block text-sm text-[#E3DECA]">{guestCount === 1 ? 'Guest' : 'Guests'}</span>
+                          <span className="suite-muted-text block text-sm text-[#E3DECA]">{guestCount === 1 ? 'Guest' : 'Guests'}</span>
                         </div>
                         <button
                           type="button"
@@ -804,10 +804,10 @@ export const RasoraaExperience: React.FC = () => {
                         </button>
                       </div>
                       <div className="mt-4 flex items-center justify-between border-t border-[#EDE8D4]/20 pt-3">
-                        <span className="text-xs text-[#E3DECA]">
+                        <span className="suite-muted-text text-xs text-[#E3DECA]">
                           Booking Amount ({guestCount} × ₹{bookingFeePerGuest})
                         </span>
-                        <span className="font-mono text-sm font-semibold text-[#EDE8D4]" aria-live="polite">
+                        <span className="suite-light-text font-mono text-sm font-semibold text-[#EDE8D4]" aria-live="polite">
                           ₹{totalBookingFee}
                         </span>
                       </div>
@@ -819,7 +819,7 @@ export const RasoraaExperience: React.FC = () => {
                         <label className="block text-[10.5px] font-sans text-[#E3DECA] uppercase tracking-widest">
                           Dining Calendar Date
                         </label>
-                        <span className="text-xs font-serif text-[#EDE8D4] italic">
+                        <span className="suite-light-text text-xs font-serif text-[#EDE8D4] italic">
                           {formatSelectedDateHuman(selectedDate)}
                         </span>
                       </div>

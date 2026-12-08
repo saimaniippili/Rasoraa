@@ -317,8 +317,8 @@ export const FloatingHeroShowcase: React.FC<FloatingHeroShowcaseProps> = ({ onSe
                 {currentDish.title}
               </h3>
               <div className="flex items-center gap-2.5 shrink-0">
-                <span className="w-6 sm:w-10 h-[1px] bg-[#EDE8D4]/30 hidden sm:block" />
-                <span className="font-mono text-lg sm:text-xl lg:text-2xl font-semibold text-[#EDE8D4] tracking-tight">
+                <span className="w-6 sm:w-10 h-[1px] bg-[#1B512D]/30 hidden sm:block" />
+                <span className="font-mono text-lg sm:text-xl lg:text-2xl font-semibold text-[#1B512D] tracking-tight">
                   {currentDish.price}
                 </span>
               </div>

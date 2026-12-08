@@ -1828,7 +1828,23 @@ footer[class*="bg-[#e4d9bc]"] a:hover { color: #1b512d !important; }
 .culinary-time-capsule h4 { color: #f4f0e6 !important; }
 .culinary-time-capsule p { color: #e2cca6 !important; }
 .culinary-time-capsule .text-neutral-400 { color: #e2cca6 !important; }
-.rasoraa-experience > section#hero .hero-dish-selector span { color: #26352b !important; }
+.rasoraa-experience > section#hero .hero-dish-selector span { color: #faf8f5 !important; }
+
+/* Ensure dark olive cards keep crisp white/cream text */
+.rasoraa-experience .sanctuary-suite-card > form > h3,
+.rasoraa-experience .sanctuary-suite-card > form > div > label,
+.rasoraa-experience .sanctuary-suite-card > form > div > div > label,
+.rasoraa-experience .sanctuary-suite-card > form > div > div > div > label,
+.rasoraa-experience .sanctuary-suite-card .suite-light-text {
+  color: #faf8f5 !important;
+}
+.rasoraa-experience .sanctuary-suite-card .suite-muted-text {
+  color: #ede8d4 !important;
+}
+.rasoraa-experience .pledge-card,
+.rasoraa-experience .pledge-card :is(span, p) {
+  color: #faf8f5 !important;
+}
 
 /* Contain transformed hero artwork so it cannot bleed over later page sections. */
 .rasoraa-experience > #hero { position: relative; isolation: isolate; z-index: 0; overflow: hidden; }
