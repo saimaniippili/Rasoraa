@@ -100,6 +100,7 @@ body {
 /* Subtle Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 4px;
+  height: 4px;
 }
 ::-webkit-scrollbar-track {
   background: var(--color-bg-dark);
@@ -110,6 +111,18 @@ body {
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--color-leaf);
+}
+
+.no-scrollbar,
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar,
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .esencja-shell {
