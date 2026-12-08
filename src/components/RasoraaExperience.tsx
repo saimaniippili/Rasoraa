@@ -751,24 +751,24 @@ export const RasoraaExperience: React.FC = () => {
                         {bookingError}
                       </p>
                     )}
-                    <h3 className="font-serif text-xl sm:text-2xl text-[#26352B] font-light pb-2 border-b border-[#d5c7a6]">
+                    <h3 className="font-serif text-xl sm:text-2xl text-[#FAF8F5] font-light pb-2 border-b border-[#EDE8D4]/25">
                       Sanctuary Table Suite
                     </h3>
 
                     {/* Guest Count Selector */}
                     <div>
-                      <label className="block text-[10.5px] font-sans text-[#465347] uppercase tracking-widest mb-1.5">
+                      <label className="block text-[10.5px] font-sans text-[#E3DECA] uppercase tracking-widest mb-1.5">
                         Party Size
                       </label>
                       <div className="flex items-center gap-3">
                         <button
                           type="button"
                           onClick={() => updateGuestCount(Math.max(1, guestCount - 1))}
-                          className="w-8 h-8 rounded-full border border-[#d5c7a6] flex items-center justify-center text-[#26352B] hover:border-[#C5A880] transition-colors"
+                          className="w-8 h-8 rounded-full border border-[#EDE8D4]/40 flex items-center justify-center text-[#FAF8F5] hover:border-[#EDE8D4] hover:bg-white/10 transition-colors"
                         >
                           <Minus size={13} />
                         </button>
-                        <div className="font-serif text-xl text-[#26352B] font-light w-16 text-center">
+                        <div className="font-serif text-xl text-[#FAF8F5] font-light w-16 text-center">
                           <input
                             type="text"
                             inputMode="numeric"
@@ -791,23 +791,23 @@ export const RasoraaExperience: React.FC = () => {
                               }
                             }}
                             onBlur={() => setGuestCountInput(String(guestCount))}
-                            className="w-full appearance-none border-0 bg-transparent p-0 text-center outline-none ring-0"
+                            className="w-full appearance-none border-0 bg-transparent p-0 text-center text-[#FAF8F5] outline-none ring-0"
                           />
-                          <span className="block">{guestCount === 1 ? 'Guest' : 'Guests'}</span>
+                          <span className="block text-sm text-[#E3DECA]">{guestCount === 1 ? 'Guest' : 'Guests'}</span>
                         </div>
                         <button
                           type="button"
                           onClick={() => updateGuestCount(Math.min(10, guestCount + 1))}
-                          className="w-8 h-8 rounded-full border border-[#d5c7a6] flex items-center justify-center text-[#26352B] hover:border-[#C5A880] transition-colors"
+                          className="w-8 h-8 rounded-full border border-[#EDE8D4]/40 flex items-center justify-center text-[#FAF8F5] hover:border-[#EDE8D4] hover:bg-white/10 transition-colors"
                         >
                           <Plus size={13} />
                         </button>
                       </div>
-                      <div className="mt-4 flex items-center justify-between border-t border-[#d5c7a6] pt-3">
-                        <span className="text-xs text-[#465347]">
+                      <div className="mt-4 flex items-center justify-between border-t border-[#EDE8D4]/20 pt-3">
+                        <span className="text-xs text-[#E3DECA]">
                           Booking Amount ({guestCount} × ₹{bookingFeePerGuest})
                         </span>
-                        <span className="font-mono text-sm text-[#C5A880]" aria-live="polite">
+                        <span className="font-mono text-sm font-semibold text-[#EDE8D4]" aria-live="polite">
                           ₹{totalBookingFee}
                         </span>
                       </div>
@@ -816,10 +816,10 @@ export const RasoraaExperience: React.FC = () => {
                     {/* Interactive Bespoke Luxury Calendar Picker */}
                     <div>
                       <div className="flex items-center justify-between mb-1.5">
-                        <label className="block text-[10.5px] font-sans text-[#465347] uppercase tracking-widest">
+                        <label className="block text-[10.5px] font-sans text-[#E3DECA] uppercase tracking-widest">
                           Dining Calendar Date
                         </label>
-                        <span className="text-xs font-serif text-[#C5A880] italic">
+                        <span className="text-xs font-serif text-[#EDE8D4] italic">
                           {formatSelectedDateHuman(selectedDate)}
                         </span>
                       </div>
@@ -929,7 +929,7 @@ export const RasoraaExperience: React.FC = () => {
 
                     {/* Twilight Session */}
                     <div>
-                      <label className="block text-[10.5px] font-sans text-[#465347] uppercase tracking-widest mb-1.5">
+                      <label className="block text-[10.5px] font-sans text-[#E3DECA] uppercase tracking-widest mb-1.5">
                         Twilight Session
                       </label>
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
@@ -979,7 +979,7 @@ export const RasoraaExperience: React.FC = () => {
                     {/* Name & Phone Inputs */}
                     <div className="grid sm:grid-cols-2 gap-3 pt-0.5">
                       <div>
-                        <label className="block text-[10.5px] font-sans text-[#465347] uppercase tracking-widest mb-1">
+                        <label className="block text-[10.5px] font-sans text-[#E3DECA] uppercase tracking-widest mb-1">
                           Patron Name *
                         </label>
                         <input
@@ -992,7 +992,7 @@ export const RasoraaExperience: React.FC = () => {
                         />
                       </div>
                       <div>
-                        <label className="block text-[10.5px] font-sans text-[#465347] uppercase tracking-widest mb-1">
+                        <label className="block text-[10.5px] font-sans text-[#E3DECA] uppercase tracking-widest mb-1">
                           Mobile Telephone *
                         </label>
                         <input
