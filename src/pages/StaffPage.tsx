@@ -12,6 +12,10 @@ import {
   RefreshCw,
   CheckCircle2,
   X,
+  ArrowUp,
+  ArrowDown,
+  Lock,
+  LogOut,
 } from 'lucide-react';
 import { apiRequest, formatRupees } from '../lib/api';
 
@@ -39,7 +43,7 @@ type Reservation = {
   specialRequests?: string | null;
   table?: { code: string; displayName?: string };
 };
-type Category = { id: string; name: string; slug: string; group: string };
+type Category = { id: string; name: string; slug: string; group: string; sortOrder: number };
 type Dish = {
   id: string;
   categoryId: string;
@@ -47,6 +51,7 @@ type Dish = {
   description?: string | null;
   isAvailable: boolean;
   currentPricePaise: number;
+  sortOrder: number;
   category: { id: string; name: string };
 };
 type RestaurantTable = {
@@ -61,6 +66,12 @@ const orderStatuses = ['CONFIRMED', 'PREPARING', 'READY', 'OUT_FOR_DELIVERY', 'C
 const reservationStatuses = ['CONFIRMED', 'SEATED', 'COMPLETED', 'CANCELLED', 'NO_SHOW'];
 
 export const StaffPage: React.FC = () => {
+  const [authorized, setAuthorized] = useState<boolean | null>(null);
+  const [loginUsername, setLoginUsername] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [loginError, setLoginError] = useState('');
+  const [loginBusy, setLoginBusy] = useState(false);
+
   const [tab, setTab] = useState<'orders' | 'menu' | 'qr' | 'reservations'>('orders');
   const [orders, setOrders] = useState<Order[]>([]);
   const [orderChannelFilter, setOrderChannelFilter] = useState<'ALL' | 'DINE_IN_QR' | 'ONLINE_DELIVERY'>('ALL');
@@ -71,7 +82,7 @@ export const StaffPage: React.FC = () => {
 
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
 
   // Menu Add/Edit Modal State
   const [menuSearch, setMenuSearch] = useState('');
@@ -106,8 +117,14 @@ export const StaffPage: React.FC = () => {
       setDishes(dishesRes);
       setCategories(categoriesRes);
       setTables(tablesRes);
+      setAuthorized(true);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Could not load admin dashboard.');
+      const msg = reason instanceof Error ? reason.message : 'Could not load admin dashboard.';
+      if (msg.includes('401') || msg.includes('403') || msg.toLowerCase().includes('unauthorized') || msg.toLowerCase().includes('staff access') || msg.toLowerCase().includes('sign in')) {
+        setAuthorized(false);
+      } else {
+        setError(msg);
+      }
     } finally {
       setLoading(false);
     }
@@ -117,7 +134,35 @@ export const StaffPage: React.FC = () => {
     void load();
   }, []);
 
-  async function patchAndReload(path: string, body: object, successMsg = 'Saved.') {
+  async function handleOwnerLogin(event: React.FormEvent) {
+    event.preventDefault();
+    setLoginError('');
+    setLoginBusy(true);
+    try {
+      await apiRequest('/auth/admin/login', {
+        method: 'POST',
+        body: JSON.stringify({ username: loginUsername, password: loginPassword }),
+      });
+      setLoginPassword('');
+      await load();
+    } catch (reason) {
+      setLoginError(reason instanceof Error ? reason.message : 'Invalid username or password.');
+    } finally {
+      setLoginBusy(false);
+    }
+  }
+
+  async function handleLogout() {
+    await apiRequest('/auth/logout', { method: 'POST' }).catch(() => undefined);
+    setAuthorized(false);
+    setOrders([]);
+    setDishes([]);
+    setCategories([]);
+    setTables([]);
+    setReservations([]);
+  }
+
+  async function patchAndReload(path: string, body: object, successMsg = 'Saved & synced to main site.') {
     setError('');
     setNotice('');
     try {
@@ -174,7 +219,7 @@ export const StaffPage: React.FC = () => {
             isAvailable: dishForm.isAvailable,
           }),
         });
-        setNotice(`Updated "${dishForm.name.trim()}".`);
+        setNotice(`Updated "${dishForm.name.trim()}" — live on main site.`);
       } else {
         await apiRequest('/staff/menu-items', {
           method: 'POST',
@@ -186,7 +231,7 @@ export const StaffPage: React.FC = () => {
             isAvailable: dishForm.isAvailable,
           }),
         });
-        setNotice(`Added "${dishForm.name.trim()}" to the menu.`);
+        setNotice(`Added "${dishForm.name.trim()}" — live on main site.`);
       }
       setShowDishForm(false);
       await load();
@@ -201,7 +246,7 @@ export const StaffPage: React.FC = () => {
     setNotice('');
     try {
       await apiRequest(`/staff/menu-items/${dish.id}`, { method: 'DELETE' });
-      setNotice(`Removed "${dish.name}".`);
+      setNotice(`Removed "${dish.name}" from the main site.`);
       await load();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Failed to delete dish.');
@@ -221,6 +266,17 @@ export const StaffPage: React.FC = () => {
       await load();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Failed to create category.');
+    }
+  }
+
+  async function deleteCategory(cat: Category) {
+    if (!window.confirm(`Delete category "${cat.name}" and all dishes inside it?`)) return;
+    try {
+      await apiRequest(`/staff/menu-categories/${cat.id}`, { method: 'DELETE' });
+      setNotice(`Category "${cat.name}" deleted.`);
+      await load();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Failed to delete category.');
     }
   }
 
@@ -264,22 +320,87 @@ export const StaffPage: React.FC = () => {
     );
   }, [dishes, menuSearch]);
 
-  const qrUrl = (code: string) => `${window.location.origin}/order?table=${encodeURIComponent(code)}`;
+  const mainOrigin =
+    typeof window !== 'undefined'
+      ? window.location.origin.replace('://admin.', '://')
+      : '';
+  const qrUrl = (code: string) => `${mainOrigin}/order?table=${encodeURIComponent(code)}`;
   const qrImg = (code: string) =>
     `https://api.qrserver.com/v1/create-qr-code/?size=220x220&format=svg&data=${encodeURIComponent(qrUrl(code))}`;
 
+  // Owner Username + Password Login Gate
+  if (authorized === false) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#e4d9bc] px-4 py-16 text-[#26352b]">
+        <section className="w-full max-w-md rounded-3xl border border-[#d5c7a6] bg-[#f8f3e5] p-6 shadow-xl sm:p-8">
+          <div className="mb-6 text-center">
+            <img src="/logo.png" alt="RASORAA" className="mx-auto mb-3 h-14 w-auto object-contain" />
+            <div className="mx-auto mb-2 inline-flex items-center gap-1.5 rounded-full bg-[#e7f2e8] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#174f31]">
+              <Lock size={12} />
+              <span>Owner Portal</span>
+            </div>
+            <h1 className="font-serif text-3xl font-semibold">Admin Sign In</h1>
+            <p className="mt-1 text-xs text-[#596052]">
+              Sign in with your owner username and password to manage Rasoraa.
+            </p>
+          </div>
+
+          <form onSubmit={handleOwnerLogin} className="space-y-4">
+            <label className="block text-xs font-bold uppercase tracking-wider text-[#354339]">
+              Username
+              <input
+                required
+                autoComplete="username"
+                value={loginUsername}
+                onChange={(e) => setLoginUsername(e.target.value)}
+                placeholder="rasoraa_admin"
+                className="mt-1.5 w-full rounded-xl border border-[#d9cba9] bg-white px-3.5 py-3 text-sm outline-none focus:border-[#174f31]"
+              />
+            </label>
+            <label className="block text-xs font-bold uppercase tracking-wider text-[#354339]">
+              Password
+              <input
+                required
+                type="password"
+                autoComplete="current-password"
+                value={loginPassword}
+                onChange={(e) => setLoginPassword(e.target.value)}
+                placeholder="Enter owner password"
+                className="mt-1.5 w-full rounded-xl border border-[#d9cba9] bg-white px-3.5 py-3 text-sm outline-none focus:border-[#174f31]"
+              />
+            </label>
+
+            {loginError && (
+              <p role="alert" className="rounded-xl bg-red-50 p-3 text-xs font-medium text-red-700">
+                {loginError}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={loginBusy}
+              className="w-full rounded-xl bg-[#174f31] py-3.5 text-sm font-bold text-white transition-colors hover:bg-[#143d22] disabled:opacity-50"
+            >
+              {loginBusy ? 'Signing in…' : 'Open Admin Dashboard'}
+            </button>
+          </form>
+        </section>
+      </main>
+    );
+  }
+
   return (
-    <main className="min-h-screen bg-[#e4d9bc] px-4 pb-16 pt-28 text-[#26352b] sm:px-8 print:bg-white print:pt-4">
+    <main className="min-h-screen bg-[#e4d9bc] px-4 pb-16 pt-12 text-[#26352b] sm:px-8 print:bg-white print:pt-4">
       <div className="mx-auto max-w-6xl">
         {/* Top Header */}
         <div className="flex flex-wrap items-end justify-between gap-4 print:hidden">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#16836b]">
-              RASORAA · ADMIN &amp; OPERATIONS
+              RASORAA · OWNER ADMIN PORTAL
             </p>
             <h1 className="mt-2 font-serif text-4xl">Admin Dashboard</h1>
             <p className="mt-2 text-sm text-[#596052]">
-              Manage QR &amp; online orders, edit menu items &amp; prices, generate table QR codes, and control reservations.
+              All edits, price updates, deletions, and order changes reflect immediately on the main website.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -291,9 +412,22 @@ export const StaffPage: React.FC = () => {
               <RefreshCw size={14} />
               <span>Refresh</span>
             </button>
-            <Link to="/" className="rounded-full border border-[#cdbb91] px-4 py-2 text-sm">
-              Back to site
-            </Link>
+            <a
+              href={mainOrigin || '/'}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-full border border-[#cdbb91] px-4 py-2 text-sm"
+            >
+              View Main Site
+            </a>
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-100"
+            >
+              <LogOut size={14} />
+              <span>Sign Out</span>
+            </button>
           </div>
         </div>
 
@@ -359,8 +493,8 @@ export const StaffPage: React.FC = () => {
           </p>
         )}
 
-        {loading ? (
-          <p className="mt-8">Loading dashboard…</p>
+        {loading && authorized === null ? (
+          <p className="mt-8">Checking owner session…</p>
         ) : (
           <div className="mt-6 space-y-8">
             {/* TAB 1: ORDERS */}
@@ -469,97 +603,190 @@ export const StaffPage: React.FC = () => {
               </section>
             )}
 
-            {/* TAB 2: MENU & PRICES */}
+            {/* TAB 2: MENU, PRICES & PUSH UP/DOWN REORDER */}
             {tab === 'menu' && (
-              <section className="rounded-2xl border border-[#d5c7a6] bg-[#f8f3e5] p-5 sm:p-7">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h2 className="font-serif text-2xl">Menu &amp; Price Management</h2>
-                    <p className="text-xs text-[#596052]">
-                      Add new dishes, update prices, toggle availability, or delete items.
-                    </p>
+              <section className="space-y-6">
+                {/* Category Order & Management */}
+                <div className="rounded-2xl border border-[#d5c7a6] bg-[#f8f3e5] p-5 sm:p-7">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="font-serif text-2xl">Categories (Push Up / Push Down)</h2>
+                      <p className="text-xs text-[#596052]">
+                        Reorder menu sections or create/remove categories. Changes reflect immediately on the main site.
+                      </p>
+                    </div>
+                    <form onSubmit={createCategory} className="flex gap-2">
+                      <input
+                        value={newCategoryName}
+                        onChange={(e) => setNewCategoryName(e.target.value)}
+                        placeholder="New category name…"
+                        className="rounded-xl border border-[#d9cba9] bg-white px-3.5 py-2 text-sm"
+                      />
+                      <button
+                        type="submit"
+                        className="rounded-xl bg-[#174f31] px-4 py-2 text-xs font-bold text-white"
+                      >
+                        + Category
+                      </button>
+                    </form>
                   </div>
-                  <button
-                    type="button"
-                    onClick={openCreateDish}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#174f31] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white"
-                  >
-                    <Plus size={15} />
-                    <span>Add Dish</span>
-                  </button>
-                </div>
 
-                {/* Quick Add Category & Search */}
-                <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                  <input
-                    value={menuSearch}
-                    onChange={(e) => setMenuSearch(e.target.value)}
-                    placeholder="Search dishes or categories…"
-                    className="rounded-xl border border-[#d9cba9] bg-white px-3.5 py-2.5 text-sm"
-                  />
-                  <form onSubmit={createCategory} className="flex gap-2">
-                    <input
-                      value={newCategoryName}
-                      onChange={(e) => setNewCategoryName(e.target.value)}
-                      placeholder="New category name…"
-                      className="flex-1 rounded-xl border border-[#d9cba9] bg-white px-3.5 py-2.5 text-sm"
-                    />
-                    <button
-                      type="submit"
-                      className="rounded-xl border border-[#174f31] px-4 py-2 text-xs font-bold text-[#174f31]"
-                    >
-                      + Category
-                    </button>
-                  </form>
-                </div>
-
-                <div className="mt-5 divide-y divide-[#e2d8c2]">
-                  {filteredDishes.map((dish) => (
-                    <article
-                      key={dish.id}
-                      className="flex flex-wrap items-center justify-between gap-4 py-3.5"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold">{dish.name}</p>
-                        <p className="text-xs text-[#596052]">
-                          {dish.category.name} ·{' '}
-                          <strong className="text-[#174f31]">{formatRupees(dish.currentPricePaise)}</strong>
-                          {dish.description ? ` · ${dish.description}` : ''}
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-3">
-                        <label className="flex items-center gap-1.5 text-xs font-medium">
-                          <input
-                            type="checkbox"
-                            checked={dish.isAvailable}
-                            onChange={(event) =>
-                              void patchAndReload(`/staff/menu-items/${dish.id}/availability`, {
-                                isAvailable: event.target.checked,
-                              })
+                  <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    {categories.map((cat, idx) => (
+                      <div
+                        key={cat.id}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-[#d9cba9] bg-white px-3 py-2 text-sm"
+                      >
+                        <span className="truncate font-semibold">{cat.name}</span>
+                        <div className="flex shrink-0 items-center gap-1">
+                          <button
+                            type="button"
+                            disabled={idx === 0}
+                            onClick={() =>
+                              void patchAndReload(
+                                `/staff/menu-categories/${cat.id}/move`,
+                                { direction: 'UP' },
+                                `Moved "${cat.name}" up.`
+                              )
                             }
-                          />
-                          {dish.isAvailable ? 'Available' : 'Unavailable'}
-                        </label>
-                        <button
-                          type="button"
-                          onClick={() => openEditDish(dish)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-[#d9cba9] bg-white px-2.5 py-1.5 text-xs font-semibold hover:border-[#174f31]"
-                        >
-                          <Pencil size={12} />
-                          <span>Edit</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void deleteDish(dish)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
-                        >
-                          <Trash2 size={12} />
-                          <span>Delete</span>
-                        </button>
+                            title="Push Up"
+                            className="rounded border border-[#d9cba9] p-1 hover:border-[#174f31] disabled:opacity-30"
+                          >
+                            <ArrowUp size={13} />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={idx === categories.length - 1}
+                            onClick={() =>
+                              void patchAndReload(
+                                `/staff/menu-categories/${cat.id}/move`,
+                                { direction: 'DOWN' },
+                                `Moved "${cat.name}" down.`
+                              )
+                            }
+                            title="Push Down"
+                            className="rounded border border-[#d9cba9] p-1 hover:border-[#174f31] disabled:opacity-30"
+                          >
+                            <ArrowDown size={13} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void deleteCategory(cat)}
+                            title="Delete Category"
+                            className="rounded border border-red-200 bg-red-50 p-1 text-red-700 hover:bg-red-100"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
                       </div>
-                    </article>
-                  ))}
+                    ))}
+                  </div>
+                </div>
+
+                {/* Dishes & Prices */}
+                <div className="rounded-2xl border border-[#d5c7a6] bg-[#f8f3e5] p-5 sm:p-7">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="font-serif text-2xl">Dishes &amp; Prices</h2>
+                      <p className="text-xs text-[#596052]">
+                        Add, edit, update prices, push up/down within category, toggle availability, or delete.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={openCreateDish}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#174f31] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white"
+                    >
+                      <Plus size={15} />
+                      <span>Add Dish</span>
+                    </button>
+                  </div>
+
+                  <div className="mt-4">
+                    <input
+                      value={menuSearch}
+                      onChange={(e) => setMenuSearch(e.target.value)}
+                      placeholder="Search dishes or categories…"
+                      className="w-full rounded-xl border border-[#d9cba9] bg-white px-3.5 py-2.5 text-sm sm:max-w-md"
+                    />
+                  </div>
+
+                  <div className="mt-5 divide-y divide-[#e2d8c2]">
+                    {filteredDishes.map((dish) => (
+                      <article
+                        key={dish.id}
+                        className="flex flex-wrap items-center justify-between gap-4 py-3.5"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-semibold">{dish.name}</p>
+                          <p className="text-xs text-[#596052]">
+                            {dish.category.name} ·{' '}
+                            <strong className="text-[#174f31]">{formatRupees(dish.currentPricePaise)}</strong>
+                            {dish.description ? ` · ${dish.description}` : ''}
+                          </p>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void patchAndReload(
+                                `/staff/menu-items/${dish.id}/move`,
+                                { direction: 'UP' },
+                                `Moved "${dish.name}" up.`
+                              )
+                            }
+                            title="Push Up"
+                            className="rounded-lg border border-[#d9cba9] bg-white p-1.5 hover:border-[#174f31]"
+                          >
+                            <ArrowUp size={13} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void patchAndReload(
+                                `/staff/menu-items/${dish.id}/move`,
+                                { direction: 'DOWN' },
+                                `Moved "${dish.name}" down.`
+                              )
+                            }
+                            title="Push Down"
+                            className="rounded-lg border border-[#d9cba9] bg-white p-1.5 hover:border-[#174f31]"
+                          >
+                            <ArrowDown size={13} />
+                          </button>
+                          <label className="flex items-center gap-1.5 px-1 text-xs font-medium">
+                            <input
+                              type="checkbox"
+                              checked={dish.isAvailable}
+                              onChange={(event) =>
+                                void patchAndReload(`/staff/menu-items/${dish.id}/availability`, {
+                                  isAvailable: event.target.checked,
+                                })
+                              }
+                            />
+                            {dish.isAvailable ? 'Available' : 'Unavailable'}
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => openEditDish(dish)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#d9cba9] bg-white px-2.5 py-1.5 text-xs font-semibold hover:border-[#174f31]"
+                          >
+                            <Pencil size={12} />
+                            <span>Edit</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void deleteDish(dish)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
+                          >
+                            <Trash2 size={12} />
+                            <span>Delete</span>
+                          </button>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
                 </div>
               </section>
             )}

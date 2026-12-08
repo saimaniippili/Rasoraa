@@ -101,8 +101,65 @@ export class StaffService {
     return this.prisma.menuItem.findMany({
       where: { isActive: true },
       include: { category: { select: { id: true, name: true } } },
-      orderBy: [{ category: { sortOrder: 'asc' } }, { name: 'asc' }],
+      orderBy: [{ category: { sortOrder: 'asc' } }, { sortOrder: 'asc' }, { name: 'asc' }],
     });
+  }
+
+  async moveMenuCategory(categoryId: string, direction: 'UP' | 'DOWN') {
+    const categories = await this.prisma.menuCategory.findMany({
+      where: { isActive: true },
+      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+    });
+    const idx = categories.findIndex((c) => c.id === categoryId);
+    if (idx === -1) throw new NotFoundException('Category not found.');
+    const swapIdx = direction === 'UP' ? idx - 1 : idx + 1;
+    if (swapIdx < 0 || swapIdx >= categories.length) return { moved: false };
+
+    const reordered = [...categories];
+    const [moved] = reordered.splice(idx, 1);
+    reordered.splice(swapIdx, 0, moved);
+
+    await this.prisma.$transaction(
+      reordered.map((cat, order) =>
+        this.prisma.menuCategory.update({ where: { id: cat.id }, data: { sortOrder: order } })
+      )
+    );
+    return { moved: true };
+  }
+
+  async deleteMenuCategory(categoryId: string) {
+    const existing = await this.prisma.menuCategory.findUnique({ where: { id: categoryId } });
+    if (!existing) throw new NotFoundException('Category not found.');
+    await this.prisma.$transaction([
+      this.prisma.menuItem.updateMany({ where: { categoryId }, data: { isActive: false, isAvailable: false } }),
+      this.prisma.menuCategory.update({ where: { id: categoryId }, data: { isActive: false } }),
+    ]);
+    return { deleted: true };
+  }
+
+  async moveMenuItem(itemId: string, direction: 'UP' | 'DOWN') {
+    const target = await this.prisma.menuItem.findUnique({ where: { id: itemId } });
+    if (!target) throw new NotFoundException('Menu item not found.');
+
+    const siblings = await this.prisma.menuItem.findMany({
+      where: { categoryId: target.categoryId, isActive: true },
+      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+    });
+    const idx = siblings.findIndex((item) => item.id === itemId);
+    if (idx === -1) return { moved: false };
+    const swapIdx = direction === 'UP' ? idx - 1 : idx + 1;
+    if (swapIdx < 0 || swapIdx >= siblings.length) return { moved: false };
+
+    const reordered = [...siblings];
+    const [moved] = reordered.splice(idx, 1);
+    reordered.splice(swapIdx, 0, moved);
+
+    await this.prisma.$transaction(
+      reordered.map((item, order) =>
+        this.prisma.menuItem.update({ where: { id: item.id }, data: { sortOrder: order } })
+      )
+    );
+    return { moved: true };
   }
 
   async listMenuCategories() {

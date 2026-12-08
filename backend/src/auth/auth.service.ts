@@ -12,7 +12,7 @@ import { JwtService } from '@nestjs/jwt';
 import { UserRole } from '@prisma/client';
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { RequestOtpDto, VerifyOtpDto } from './auth.dto.js';
+import { AdminLoginDto, RequestOtpDto, VerifyOtpDto } from './auth.dto.js';
 
 @Injectable()
 export class AuthService {
@@ -146,6 +146,40 @@ export class AuthService {
     if (configured('ADMIN_PHONES').includes(phone)) return UserRole.ADMIN;
     if (configured('STAFF_PHONES').includes(phone)) return UserRole.STAFF;
     return UserRole.CUSTOMER;
+  }
+
+  async adminLogin(dto: AdminLoginDto) {
+    const expectedUser = this.config.get<string>('ADMIN_USERNAME', 'admin');
+    const expectedPass = this.config.get<string>('ADMIN_PASSWORD', '');
+    if (!expectedPass) {
+      throw new ServiceUnavailableException('Owner password login is not configured on the server.');
+    }
+
+    const userMatch =
+      dto.username.trim().length === expectedUser.length &&
+      timingSafeEqual(Buffer.from(dto.username.trim()), Buffer.from(expectedUser));
+    const passMatch =
+      dto.password.length === expectedPass.length &&
+      timingSafeEqual(Buffer.from(dto.password), Buffer.from(expectedPass));
+
+    if (!userMatch || !passMatch) {
+      throw new UnauthorizedException('Invalid owner username or password.');
+    }
+
+    const adminPhones = this.config.get<string>('ADMIN_PHONES', '+919484594845').split(',');
+    let ownerPhone = '+919484594845';
+    try {
+      ownerPhone = this.normalizePhone(adminPhones[0]?.trim() || '+919484594845');
+    } catch {}
+
+    const user = await this.prisma.user.upsert({
+      where: { phone: ownerPhone },
+      create: { phone: ownerPhone, name: 'Rasoraa Owner', role: UserRole.ADMIN },
+      update: { role: UserRole.ADMIN },
+      select: { id: true, name: true, phone: true, email: true, role: true },
+    });
+    const token = await this.jwt.signAsync({ sub: user.id, phone: user.phone, role: user.role });
+    return { user, token };
   }
 
   async getUser(userId: string) {

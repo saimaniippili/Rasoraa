@@ -8,6 +8,7 @@ import {
   CreateMenuCategoryDto,
   CreateMenuItemDto,
   CreateTableDto,
+  MoveDirectionDto,
   OrdersFilterDto,
   ReservationsFilterDto,
   UpdateMenuAvailabilityDto,
@@ -63,6 +64,16 @@ export class StaffController {
     return this.staff.createMenuCategory(dto);
   }
 
+  @Patch('menu-categories/:id/move')
+  moveMenuCategory(@Param('id') id: string, @Body() dto: MoveDirectionDto) {
+    return this.staff.moveMenuCategory(id, dto.direction);
+  }
+
+  @Delete('menu-categories/:id')
+  deleteMenuCategory(@Param('id') id: string) {
+    return this.staff.deleteMenuCategory(id);
+  }
+
   @Get('menu-items')
   menuItems() {
     return this.staff.listMenuItems();
@@ -71,6 +82,11 @@ export class StaffController {
   @Post('menu-items')
   createMenuItem(@Body() dto: CreateMenuItemDto) {
     return this.staff.createMenuItem(dto);
+  }
+
+  @Patch('menu-items/:id/move')
+  moveMenuItem(@Param('id') id: string, @Body() dto: MoveDirectionDto) {
+    return this.staff.moveMenuItem(id, dto.direction);
   }
 
   @Patch('menu-items/:id')

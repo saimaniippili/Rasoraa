@@ -3,11 +3,24 @@ import type { Response } from 'express';
 import { JwtAuthGuard } from './jwt-auth.guard.js';
 import type { AuthenticatedRequest } from './jwt-auth.guard.js';
 import { AuthService } from './auth.service.js';
-import { RequestOtpDto, VerifyOtpDto } from './auth.dto.js';
+import { AdminLoginDto, RequestOtpDto, VerifyOtpDto } from './auth.dto.js';
 
 @Controller('auth')
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
+
+  @Post('admin/login')
+  async adminLogin(@Body() dto: AdminLoginDto, @Res({ passthrough: true }) response: Response) {
+    const { user, token } = await this.auth.adminLogin(dto);
+    response.cookie('rasoraa_session', token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+    return { user };
+  }
 
   @Post('otp/request')
   requestOtp(@Body() dto: RequestOtpDto) {

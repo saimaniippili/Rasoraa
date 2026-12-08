@@ -130,3 +130,8 @@ export class UpdateTableDto {
   @IsBoolean()
   isActive?: boolean;
 }
+
+export class MoveDirectionDto {
+  @IsEnum(['UP', 'DOWN'])
+  direction!: 'UP' | 'DOWN';
+}

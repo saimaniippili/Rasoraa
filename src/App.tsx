@@ -28,8 +28,29 @@ const InnerPageLayout: React.FC = () => {
 };
 
 export const App: React.FC = () => {
-  const [showConstructionNotice, setShowConstructionNotice] = React.useState(() => !['/order', '/online-order', '/qr-codes', '/login', '/staff', '/admin'].includes(window.location.pathname));
+  const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
+  const isAdminSubdomain = hostname.startsWith('admin.');
+  const isLocalDev = hostname === 'localhost' || hostname === '127.0.0.1';
+
+  const [showConstructionNotice, setShowConstructionNotice] = React.useState(
+    () =>
+      !isAdminSubdomain &&
+      !['/order', '/online-order', '/qr-codes', '/login', '/owner-portal'].includes(
+        window.location.pathname
+      )
+  );
   const prefersReducedMotion = useReducedMotion();
+
+  // Dedicated separate Owner Admin site when accessed via admin.<domain>
+  if (isAdminSubdomain) {
+    return (
+      <BrowserRouter>
+        <Routes>
+          <Route path="*" element={<StaffPage />} />
+        </Routes>
+      </BrowserRouter>
+    );
+  }
 
   return (
     <BrowserRouter>
@@ -40,8 +61,7 @@ export const App: React.FC = () => {
         <Route path="/order" element={<QRMenuOrderPage />} />
         <Route path="/online-order" element={<QRMenuOrderPage online />} />
         <Route path="/qr-codes" element={<TableQrCodesPage />} />
-        <Route path="/staff" element={<StaffPage />} />
-        <Route path="/admin" element={<StaffPage />} />
+        {isLocalDev && <Route path="/owner-portal" element={<StaffPage />} />}
 
         {/* 5-Step Dedicated Table Reservation Suite */}
         <Route path="/reservations" element={<ReservationsPage />} />

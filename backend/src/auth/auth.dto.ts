@@ -17,3 +17,13 @@ export class VerifyOtpDto extends RequestOtpDto {
   @MaxLength(80)
   name?: string;
 }
+
+export class AdminLoginDto {
+  @IsString()
+  @IsNotEmpty()
+  username!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  password!: string;
+}

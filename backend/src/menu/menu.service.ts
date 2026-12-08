@@ -12,7 +12,7 @@ export class MenuService {
       include: {
         items: {
           where: { isActive: true, isAvailable: true },
-          orderBy: { name: 'asc' },
+          orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
           select: { id: true, name: true, description: true, currentPricePaise: true, dietaryTags: true },
         },
       },
