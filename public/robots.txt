@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /owner-portal
+Disallow: /api/
+
+Sitemap: /sitemap.xml

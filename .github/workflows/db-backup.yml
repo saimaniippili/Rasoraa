@@ -1,0 +1,37 @@
+name: Daily PostgreSQL Database Backup
+
+on:
+  schedule:
+    # Runs daily at 02:00 AM IST (20:30 UTC)
+    - cron: '30 20 * * *'
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install PostgreSQL 17 client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Run pg_dump backup
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "DATABASE_URL secret is not configured in GitHub repository secrets."
+            exit 1
+          fi
+          mkdir -p backups
+          BACKUP_FILE="backups/rasoraa_db_$(date -u +%Y%m%d_%H%M%S).dump"
+          pg_dump --format=custom --no-owner --no-acl "$DATABASE_URL" -f "$BACKUP_FILE"
+          ls -lh "$BACKUP_FILE"
+
+      - name: Upload backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rasoraa-db-backup-${{ github.run_number }}
+          path: backups/*.dump
+          retention-days: 30
+          if-no-files-found: error
