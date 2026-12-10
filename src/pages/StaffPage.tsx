@@ -573,6 +573,43 @@ export const StaffPage: React.FC = () => {
   const qrImg = (code: string) =>
     `https://api.qrserver.com/v1/create-qr-code/?size=220x220&format=svg&data=${encodeURIComponent(qrUrl(code))}`;
 
+  // Initial session check / waking up Render free-tier server
+  if (authorized === null) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#e4d9bc] px-4 py-16 text-[#26352b]">
+        <section className="w-full max-w-md rounded-3xl border border-[#d5c7a6] bg-[#f8f3e5] p-6 text-center shadow-xl sm:p-8">
+          <img src="/logo.png" alt="RASORAA" className="mx-auto mb-3 h-14 w-auto object-contain" />
+          <h1 className="font-serif text-2xl">Owner Admin Portal</h1>
+          {error ? (
+            <div className="mt-4 space-y-3">
+              <p role="alert" className="rounded-xl bg-red-50 p-3 text-xs text-red-700">
+                {error}
+              </p>
+              <button
+                type="button"
+                onClick={() => void load()}
+                className="w-full rounded-xl bg-[#174f31] py-3 text-sm font-bold text-white"
+              >
+                Retry Connection
+              </button>
+              <button
+                type="button"
+                onClick={() => setAuthorized(false)}
+                className="w-full rounded-xl border border-[#d5c7a6] bg-white py-2.5 text-xs font-semibold text-[#26352b]"
+              >
+                Go to Login Screen
+              </button>
+            </div>
+          ) : (
+            <p className="mt-2 text-sm text-[#596052]">
+              Connecting to RASORAA server… (first load may take ~20–30s if server was sleeping)
+            </p>
+          )}
+        </section>
+      </main>
+    );
+  }
+
   // Owner Username + Password Login Gate
   if (authorized === false) {
     return (
