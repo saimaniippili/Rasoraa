@@ -1,0 +1,14 @@
+name: Keep Backend API Warm
+
+on:
+  schedule:
+    # Pings Render API every 10 minutes to reduce free-tier cold starts
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping rasoraa-api health endpoint
+        run: curl -fsS --max-time 30 https://rasoraa-api.onrender.com/api/health

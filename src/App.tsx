@@ -1,19 +1,26 @@
-﻿import React from 'react';
+﻿import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Outlet, Navigate } from 'react-router-dom';
 import { Navbar } from './components/common/Navbar';
 import { Footer } from './components/common/Footer';
 import { ScrollToTop } from './components/common/ScrollToTop';
 import { HomePage } from './pages/HomePage';
-import { MenuPage } from './pages/MenuPage';
-import { StoryPage } from './pages/StoryPage';
-import { ReservationsPage } from './pages/ReservationsPage';
-import { LoginPage } from './pages/LoginPage';
-import { NotFoundPage } from './pages/NotFoundPage';
-import { QRMenuOrderPage } from './pages/QRMenuOrderPage';
-import { TableQrCodesPage } from './pages/TableQrCodesPage';
-import { StaffPage } from './pages/StaffPage';
 import { AlertTriangle } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+
+const MenuPage = lazy(() => import('./pages/MenuPage').then((m) => ({ default: m.MenuPage })));
+const StoryPage = lazy(() => import('./pages/StoryPage').then((m) => ({ default: m.StoryPage })));
+const ReservationsPage = lazy(() => import('./pages/ReservationsPage').then((m) => ({ default: m.ReservationsPage })));
+const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
+const QRMenuOrderPage = lazy(() => import('./pages/QRMenuOrderPage').then((m) => ({ default: m.QRMenuOrderPage })));
+const TableQrCodesPage = lazy(() => import('./pages/TableQrCodesPage').then((m) => ({ default: m.TableQrCodesPage })));
+const StaffPage = lazy(() => import('./pages/StaffPage').then((m) => ({ default: m.StaffPage })));
+
+const RouteFallback: React.FC = () => (
+  <div className="flex min-h-screen items-center justify-center bg-[#e4d9bc] text-[#26352b]">
+    <p className="font-serif text-lg tracking-wide">Loading RASORAA…</p>
+  </div>
+);
 
 const InnerPageLayout: React.FC = () => {
   return (
@@ -44,9 +51,11 @@ export const App: React.FC = () => {
   if (isAdminSubdomain) {
     return (
       <BrowserRouter>
-        <Routes>
-          <Route path="*" element={<StaffPage />} />
-        </Routes>
+        <Suspense fallback={<RouteFallback />}>
+          <Routes>
+            <Route path="*" element={<StaffPage />} />
+          </Routes>
+        </Suspense>
       </BrowserRouter>
     );
   }
@@ -54,7 +63,8 @@ export const App: React.FC = () => {
   return (
     <BrowserRouter>
       <ScrollToTop />
-      <Routes>
+      <Suspense fallback={<RouteFallback />}>
+        <Routes>
         {/* Editorial Home Experience with native bespoke header & footer */}
         <Route path="/" element={<HomePage />} />
         <Route path="/order" element={<QRMenuOrderPage />} />
@@ -74,6 +84,7 @@ export const App: React.FC = () => {
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
+      </Suspense>
       <AnimatePresence>
         {showConstructionNotice && (
           <motion.div
