@@ -295,10 +295,12 @@ export class OrdersService {
       };
     }
 
-    const webOrigin = this.config.get<string>('WEB_ORIGIN', 'http://localhost:5173');
+    const rawOrigin = this.config.get<string>('PUBLIC_WEB_URL', '') || this.config.get<string>('WEB_ORIGIN', 'https://rasoraa.vercel.app');
+    const safeWebOrigin = rawOrigin.startsWith('http') ? rawOrigin.split(',')[0].trim() : 'https://rasoraa.vercel.app';
+    const apiOrigin = this.config.get<string>('PUBLIC_API_URL', 'https://rasoraa-api.onrender.com');
     const targetRedirect =
       redirectUrl ||
-      `${webOrigin}/order?table=${encodeURIComponent(order.table?.code || 'T01')}&txnId=${encodeURIComponent(merchantTransactionId)}`;
+      `${safeWebOrigin}/order?table=${encodeURIComponent(order.table?.code || 'T01')}&txnId=${encodeURIComponent(merchantTransactionId)}`;
 
     const payload = {
       merchantId: cfg.merchantId,
@@ -307,7 +309,7 @@ export class OrdersService {
       amount: order.totalPaise,
       redirectUrl: targetRedirect,
       redirectMode: 'REDIRECT',
-      callbackUrl: `${webOrigin}/api/orders/phonepe/callback`,
+      callbackUrl: `${apiOrigin}/api/orders/phonepe/callback`,
       mobileNumber: order.customerPhone.replace(/\D/g, '').slice(-10),
       paymentInstrument: { type: 'PAY_PAGE' },
     };
