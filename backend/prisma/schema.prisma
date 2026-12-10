@@ -191,6 +191,11 @@ model Order {
   deliveryAddress       Json?
   subtotalPaise         Int
   deliveryFeePaise      Int                   @default(0)
+  discountPaise         Int                   @default(0)
+  serviceChargePaise    Int                   @default(0)
+  gstRateBps            Int                   @default(500)
+  cgstPaise             Int                   @default(0)
+  sgstPaise             Int                   @default(0)
   taxPaise              Int                   @default(0)
   totalPaise            Int
   notes                 String?
@@ -201,6 +206,7 @@ model Order {
   items                 OrderItem[]
   statusHistory         OrderStatusHistory[]
   payments              Payment[]
+  invoice               Invoice?
   delivery              Delivery?
   createdAt             DateTime              @default(now())
   updatedAt             DateTime              @updatedAt
@@ -342,4 +348,47 @@ model ShowcaseCard {
   updatedAt   DateTime          @updatedAt
 
   @@index([placement, isActive, sortOrder])
+}
+
+model RestaurantSettings {
+  id               String   @id @default("default")
+  restaurantName   String   @default("RASORAA")
+  legalName        String   @default("RASORAA Pure Veg & Jain Restaurant")
+  address          String   @default("39, Ambalathadayar Madam Street, Heritage Town, Pondicherry - 605 001")
+  phone            String   @default("+91 94845 94845")
+  gstin            String   @default("")
+  gstRateBps       Int      @default(500)
+  cgstRateBps      Int      @default(250)
+  sgstRateBps      Int      @default(250)
+  serviceChargeBps Int      @default(0)
+  invoicePrefix    String   @default("INV")
+  updatedAt        DateTime @updatedAt
+}
+
+model Invoice {
+  id                 String        @id @default(cuid())
+  invoiceNumber      String        @unique
+  orderId            String        @unique
+  orderNumber        String
+  tableCode          String?
+  restaurantName     String
+  restaurantAddress  String
+  gstin              String        @default("")
+  customerName       String
+  customerPhone      String
+  subtotalPaise      Int
+  discountPaise      Int           @default(0)
+  serviceChargePaise Int           @default(0)
+  gstRateBps         Int           @default(500)
+  cgstPaise          Int           @default(0)
+  sgstPaise          Int           @default(0)
+  taxPaise           Int           @default(0)
+  totalPaise         Int
+  paymentMethod      String
+  paymentStatus      PaymentStatus
+  issuedAt           DateTime      @default(now())
+  order              Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([issuedAt])
+  @@index([orderNumber])
 }

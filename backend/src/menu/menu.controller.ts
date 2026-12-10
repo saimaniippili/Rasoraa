@@ -10,6 +10,11 @@ export class MenuController {
     return this.menuService.getMenu();
   }
 
+  @Get('menu/tax-config')
+  getTaxConfig() {
+    return this.menuService.getTaxConfig();
+  }
+
   @Get('showcase')
   getShowcase(@Query('placement') placement?: 'HERO' | 'GALLERY') {
     return this.menuService.getShowcase(placement);

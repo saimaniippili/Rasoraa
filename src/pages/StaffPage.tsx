@@ -18,21 +18,70 @@ import {
   Lock,
   LogOut,
   Upload,
+  Receipt,
+  FileDown,
+  RotateCcw,
+  Settings,
 } from 'lucide-react';
 import { apiRequest, formatRupees } from '../lib/api';
+import { printRestaurantBill } from '../lib/invoicePrint';
 
+type InvoiceRecord = {
+  id: string;
+  invoiceNumber: string;
+  orderId: string;
+  orderNumber: string;
+  tableCode?: string | null;
+  restaurantName: string;
+  restaurantAddress: string;
+  gstin: string;
+  customerName: string;
+  customerPhone: string;
+  subtotalPaise: number;
+  discountPaise: number;
+  serviceChargePaise: number;
+  gstRateBps: number;
+  cgstPaise: number;
+  sgstPaise: number;
+  taxPaise: number;
+  totalPaise: number;
+  paymentMethod: string;
+  paymentStatus: string;
+  issuedAt: string;
+};
+type RestaurantSettings = {
+  restaurantName: string;
+  legalName: string;
+  address: string;
+  phone: string;
+  gstin: string;
+  gstRateBps: number;
+  cgstRateBps: number;
+  sgstRateBps: number;
+  serviceChargeBps: number;
+  invoicePrefix: string;
+};
 type Order = {
   id: string;
   orderNumber: string;
   status: string;
   paymentStatus: string;
+  paymentMethod?: string;
   channel: string;
+  subtotalPaise?: number;
+  discountPaise?: number;
+  serviceChargePaise?: number;
+  gstRateBps?: number;
+  cgstPaise?: number;
+  sgstPaise?: number;
+  taxPaise?: number;
   totalPaise: number;
   customerName: string;
   customerPhone: string;
   createdAt: string;
   table?: { code: string; displayName: string } | null;
-  items: { itemName: string; quantity: number }[];
+  items: { itemName: string; quantity: number; unitPricePaise?: number; lineTotalPaise?: number }[];
+  invoice?: InvoiceRecord | null;
 };
 type Reservation = {
   id: string;
@@ -116,7 +165,7 @@ export const StaffPage: React.FC = () => {
   const [loginError, setLoginError] = useState('');
   const [loginBusy, setLoginBusy] = useState(false);
 
-  const [tab, setTab] = useState<'orders' | 'menu' | 'carousels' | 'qr' | 'reservations'>('orders');
+  const [tab, setTab] = useState<'orders' | 'menu' | 'carousels' | 'qr' | 'reservations' | 'billing'>('orders');
   const [orders, setOrders] = useState<Order[]>([]);
   const [orderChannelFilter, setOrderChannelFilter] = useState<'ALL' | 'DINE_IN_QR' | 'ONLINE_DELIVERY'>('ALL');
   const [reservations, setReservations] = useState<Reservation[]>([]);
@@ -124,6 +173,17 @@ export const StaffPage: React.FC = () => {
   const [categories, setCategories] = useState<Category[]>([]);
   const [tables, setTables] = useState<RestaurantTable[]>([]);
   const [showcaseCards, setShowcaseCards] = useState<ShowcaseCard[]>([]);
+  const [invoices, setInvoices] = useState<InvoiceRecord[]>([]);
+  const [settingsForm, setSettingsForm] = useState({
+    restaurantName: 'RASORAA',
+    legalName: 'RASORAA Pure Veg & Jain Restaurant',
+    address: '39, Ambalathadayar Madam Street, Heritage Town, Pondicherry - 605 001',
+    phone: '+91 94845 94845',
+    gstin: '',
+    gstPercent: '5',
+    serviceChargePercent: '0',
+    invoicePrefix: 'INV',
+  });
 
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -168,7 +228,7 @@ export const StaffPage: React.FC = () => {
     setLoading(true);
     setError('');
     try {
-      const [ordersRes, reservationsRes, dishesRes, categoriesRes, tablesRes, showcaseRes] =
+      const [ordersRes, reservationsRes, dishesRes, categoriesRes, tablesRes, showcaseRes, invoicesRes, settingsRes] =
         await Promise.all([
           apiRequest<Order[]>('/staff/orders'),
           apiRequest<Reservation[]>('/staff/reservations'),
@@ -176,6 +236,8 @@ export const StaffPage: React.FC = () => {
           apiRequest<Category[]>('/staff/menu-categories'),
           apiRequest<RestaurantTable[]>('/staff/tables'),
           apiRequest<ShowcaseCard[]>('/staff/showcase'),
+          apiRequest<InvoiceRecord[]>('/staff/invoices').catch(() => [] as InvoiceRecord[]),
+          apiRequest<RestaurantSettings>('/staff/settings').catch(() => null),
         ]);
       setOrders(ordersRes);
       setReservations(reservationsRes);
@@ -183,6 +245,19 @@ export const StaffPage: React.FC = () => {
       setCategories(categoriesRes);
       setTables(tablesRes);
       setShowcaseCards(showcaseRes);
+      setInvoices(invoicesRes);
+      if (settingsRes) {
+        setSettingsForm({
+          restaurantName: settingsRes.restaurantName,
+          legalName: settingsRes.legalName,
+          address: settingsRes.address,
+          phone: settingsRes.phone,
+          gstin: settingsRes.gstin || '',
+          gstPercent: String((settingsRes.gstRateBps ?? 500) / 100),
+          serviceChargePercent: String((settingsRes.serviceChargeBps ?? 0) / 100),
+          invoicePrefix: settingsRes.invoicePrefix || 'INV',
+        });
+      }
       setAuthorized(true);
     } catch (reason) {
       const msg = reason instanceof Error ? reason.message : 'Could not load admin dashboard.';
@@ -655,6 +730,18 @@ export const StaffPage: React.FC = () => {
             <CalendarCheck size={15} />
             <span>Bookings ({reservations.length})</span>
           </button>
+          <button
+            type="button"
+            onClick={() => setTab('billing')}
+            className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-bold uppercase tracking-wider transition-colors ${
+              tab === 'billing'
+                ? 'bg-[#174f31] text-white'
+                : 'border border-[#cdbb91] bg-[#f8f3e5] text-[#26352b]'
+            }`}
+          >
+            <Receipt size={15} />
+            <span>GST &amp; Invoices ({invoices.length})</span>
+          </button>
         </nav>
 
         {error && (
@@ -735,8 +822,8 @@ export const StaffPage: React.FC = () => {
                         </p>
                       </div>
 
-                      <div className="flex items-center gap-2">
-                        {order.paymentStatus !== 'PAID' && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        {order.paymentStatus === 'PENDING' && (
                           <button
                             type="button"
                             onClick={() =>
@@ -752,6 +839,105 @@ export const StaffPage: React.FC = () => {
                             <span>Mark Paid</span>
                           </button>
                         )}
+                        {order.paymentStatus === 'PAID' && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (!window.confirm(`Refund ${order.orderNumber}?`)) return;
+                              try {
+                                await apiRequest(`/staff/orders/${order.id}/refund`, {
+                                  method: 'POST',
+                                  body: JSON.stringify({ reason: 'Refunded by admin' }),
+                                });
+                                setNotice(`${order.orderNumber} refunded.`);
+                                await load();
+                              } catch (err) {
+                                setError(err instanceof Error ? err.message : 'Refund failed.');
+                              }
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-2 text-xs font-bold text-amber-800"
+                          >
+                            <RotateCcw size={13} />
+                            <span>Refund</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            let inv = order.invoice;
+                            if (!inv) {
+                              try {
+                                inv = await apiRequest<InvoiceRecord>(`/staff/orders/${order.id}/invoice`, { method: 'POST' });
+                                await load();
+                              } catch {}
+                            }
+                            printRestaurantBill(
+                              {
+                                invoiceNumber: inv?.invoiceNumber,
+                                orderNumber: order.orderNumber,
+                                tableCode: order.table?.code,
+                                customerName: order.customerName,
+                                customerPhone: order.customerPhone,
+                                restaurantName: inv?.restaurantName || settingsForm.legalName,
+                                restaurantAddress: inv?.restaurantAddress || settingsForm.address,
+                                gstin: inv?.gstin || settingsForm.gstin,
+                                issuedAt: inv?.issuedAt || order.createdAt,
+                                subtotalPaise: order.subtotalPaise ?? order.totalPaise,
+                                discountPaise: order.discountPaise,
+                                serviceChargePaise: order.serviceChargePaise,
+                                gstRateBps: order.gstRateBps,
+                                cgstPaise: order.cgstPaise,
+                                sgstPaise: order.sgstPaise,
+                                taxPaise: order.taxPaise,
+                                totalPaise: order.totalPaise,
+                                paymentMethod: inv?.paymentMethod || order.paymentMethod,
+                                paymentStatus: order.paymentStatus,
+                                items: order.items,
+                              },
+                              'thermal'
+                            );
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#d9cba9] bg-white px-2.5 py-2 text-xs font-semibold"
+                          title="Print 80mm Thermal Receipt"
+                        >
+                          <Printer size={13} />
+                          <span>Thermal</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            printRestaurantBill(
+                              {
+                                invoiceNumber: order.invoice?.invoiceNumber,
+                                orderNumber: order.orderNumber,
+                                tableCode: order.table?.code,
+                                customerName: order.customerName,
+                                customerPhone: order.customerPhone,
+                                restaurantName: order.invoice?.restaurantName || settingsForm.legalName,
+                                restaurantAddress: order.invoice?.restaurantAddress || settingsForm.address,
+                                gstin: order.invoice?.gstin || settingsForm.gstin,
+                                issuedAt: order.invoice?.issuedAt || order.createdAt,
+                                subtotalPaise: order.subtotalPaise ?? order.totalPaise,
+                                discountPaise: order.discountPaise,
+                                serviceChargePaise: order.serviceChargePaise,
+                                gstRateBps: order.gstRateBps,
+                                cgstPaise: order.cgstPaise,
+                                sgstPaise: order.sgstPaise,
+                                taxPaise: order.taxPaise,
+                                totalPaise: order.totalPaise,
+                                paymentMethod: order.invoice?.paymentMethod || order.paymentMethod,
+                                paymentStatus: order.paymentStatus,
+                                items: order.items,
+                              },
+                              'pdf'
+                            )
+                          }
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#d9cba9] bg-white px-2.5 py-2 text-xs font-semibold"
+                          title="Download / Print PDF Invoice"
+                        >
+                          <FileDown size={13} />
+                          <span>PDF</span>
+                        </button>
                         <span className="text-xs font-bold tracking-wide">
                           {order.status.replace(/_/g, ' ')}
                         </span>
@@ -1523,6 +1709,175 @@ export const StaffPage: React.FC = () => {
             </form>
           </section>
         </div>
+      )}
+
+      {/* TAB 6: GST SETTINGS & PERMANENT INVOICES */}
+      {tab === 'billing' && (
+        <section className="mx-auto mt-6 max-w-6xl space-y-6">
+          <div className="rounded-2xl border border-[#d5c7a6] bg-[#f8f3e5] p-5 sm:p-7">
+            <div className="flex items-center gap-2">
+              <Settings size={18} className="text-[#174f31]" />
+              <h2 className="font-serif text-2xl">Configurable GST &amp; Restaurant Billing Rules</h2>
+            </div>
+            <p className="mt-1 text-xs text-[#596052]">
+              Tax rates are dynamically applied to new orders and displayed in customer carts and tax invoices (split evenly into CGST + SGST).
+            </p>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const gstBps = Math.round(Number(settingsForm.gstPercent || '0') * 100);
+                const svcBps = Math.round(Number(settingsForm.serviceChargePercent || '0') * 100);
+                await patchAndReload(
+                  '/staff/settings',
+                  {
+                    restaurantName: settingsForm.restaurantName,
+                    legalName: settingsForm.legalName,
+                    address: settingsForm.address,
+                    phone: settingsForm.phone,
+                    gstin: settingsForm.gstin,
+                    gstRateBps: gstBps,
+                    serviceChargeBps: svcBps,
+                    invoicePrefix: settingsForm.invoicePrefix,
+                  },
+                  'GST & billing settings updated.'
+                );
+              }}
+              className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+            >
+              <label className="text-xs font-semibold">
+                Legal / Invoice Name
+                <input
+                  required
+                  value={settingsForm.legalName}
+                  onChange={(e) => setSettingsForm({ ...settingsForm, legalName: e.target.value })}
+                  className="mt-1 w-full rounded-xl border border-[#d9cba9] bg-white px-3 py-2 text-sm"
+                />
+              </label>
+              <label className="text-xs font-semibold">
+                GSTIN (optional)
+                <input
+                  value={settingsForm.gstin}
+                  onChange={(e) => setSettingsForm({ ...settingsForm, gstin: e.target.value })}
+                  placeholder="34AABCR1234F1Z5"
+                  className="mt-1 w-full rounded-xl border border-[#d9cba9] bg-white px-3 py-2 text-sm uppercase"
+                />
+              </label>
+              <label className="text-xs font-semibold">
+                Total GST Rate (%) — CGST + SGST
+                <input
+                  type="number"
+                  step="0.5"
+                  min="0"
+                  max="28"
+                  value={settingsForm.gstPercent}
+                  onChange={(e) => setSettingsForm({ ...settingsForm, gstPercent: e.target.value })}
+                  className="mt-1 w-full rounded-xl border border-[#d9cba9] bg-white px-3 py-2 text-sm"
+                />
+              </label>
+              <label className="text-xs font-semibold">
+                Service Charge (%)
+                <input
+                  type="number"
+                  step="0.5"
+                  min="0"
+                  max="20"
+                  value={settingsForm.serviceChargePercent}
+                  onChange={(e) => setSettingsForm({ ...settingsForm, serviceChargePercent: e.target.value })}
+                  className="mt-1 w-full rounded-xl border border-[#d9cba9] bg-white px-3 py-2 text-sm"
+                />
+              </label>
+              <label className="text-xs font-semibold">
+                Invoice Prefix
+                <input
+                  required
+                  value={settingsForm.invoicePrefix}
+                  onChange={(e) => setSettingsForm({ ...settingsForm, invoicePrefix: e.target.value })}
+                  className="mt-1 w-full rounded-xl border border-[#d9cba9] bg-white px-3 py-2 text-sm uppercase"
+                />
+              </label>
+              <label className="text-xs font-semibold sm:col-span-2 lg:col-span-1">
+                Restaurant Address
+                <input
+                  required
+                  value={settingsForm.address}
+                  onChange={(e) => setSettingsForm({ ...settingsForm, address: e.target.value })}
+                  className="mt-1 w-full rounded-xl border border-[#d9cba9] bg-white px-3 py-2 text-sm"
+                />
+              </label>
+              <div className="sm:col-span-2 lg:col-span-3">
+                <button
+                  type="submit"
+                  className="rounded-xl bg-[#174f31] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-white"
+                >
+                  Save GST &amp; Billing Settings
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div className="rounded-2xl border border-[#d5c7a6] bg-[#f8f3e5] p-5 sm:p-7">
+            <h2 className="font-serif text-2xl">Permanent Tax Invoices ({invoices.length})</h2>
+            <div className="mt-4 divide-y divide-[#e2d8c2]">
+              {invoices.map((inv) => {
+                const matchingOrder = orders.find((o) => o.id === inv.orderId);
+                return (
+                  <article key={inv.id} className="flex flex-wrap items-center justify-between gap-3 py-3.5">
+                    <div>
+                      <p className="font-semibold">
+                        {inv.invoiceNumber} · {inv.orderNumber}{' '}
+                        <span className="text-xs text-[#687060]">
+                          {inv.tableCode ? `(Table ${inv.tableCode})` : ''}
+                        </span>
+                      </p>
+                      <p className="text-xs text-[#596052]">
+                        {inv.customerName} ({inv.customerPhone}) · Subtotal {formatRupees(inv.subtotalPaise)} + GST{' '}
+                        {formatRupees(inv.taxPaise)} = <strong>{formatRupees(inv.totalPaise)}</strong> ·{' '}
+                        <span className="font-bold text-[#174f31]">{inv.paymentStatus}</span>
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          printRestaurantBill(
+                            {
+                              ...inv,
+                              items: matchingOrder?.items || [],
+                            },
+                            'thermal'
+                          )
+                        }
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#d9cba9] bg-white px-3 py-1.5 text-xs font-semibold"
+                      >
+                        <Printer size={13} /> Thermal
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          printRestaurantBill(
+                            {
+                              ...inv,
+                              items: matchingOrder?.items || [],
+                            },
+                            'pdf'
+                          )
+                        }
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#d9cba9] bg-white px-3 py-1.5 text-xs font-semibold"
+                      >
+                        <FileDown size={13} /> PDF
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+              {!invoices.length && (
+                <p className="py-6 text-center text-sm text-[#596052]">
+                  No permanent invoices generated yet. Invoices are issued automatically upon payment or bill print.
+                </p>
+              )}
+            </div>
+          </div>
+        </section>
       )}
     </main>
   );

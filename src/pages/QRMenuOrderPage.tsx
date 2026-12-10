@@ -16,30 +16,74 @@ import {
   BellRing,
   Flame,
   Clock,
+  Printer,
+  FileDown,
 } from 'lucide-react';
 import { apiRequest, formatRupees } from '../lib/api';
+import { printRestaurantBill } from '../lib/invoicePrint';
 
 type MenuItem = {
   id: string;
   name: string;
   description?: string | null;
   currentPricePaise: number;
+  isAvailable?: boolean;
   dietaryTags: string[];
   imageUrl?: string | null;
+};
+type TaxConfig = {
+  restaurantName: string;
+  legalName?: string;
+  address: string;
+  gstin: string;
+  gstRateBps: number;
+  cgstRateBps: number;
+  sgstRateBps: number;
+  serviceChargeBps: number;
 };
 type MenuCategory = { id: string; name: string; items: MenuItem[] };
 type CartLine = { id: string; name: string; category: string; price: number; quantity: number };
 type Customer = { id: string; name?: string | null; phone: string; role: string };
-type OrderItemSummary = { id?: string; itemName: string; quantity: number; lineTotalPaise?: number };
+type OrderItemSummary = { id?: string; itemName: string; quantity: number; unitPricePaise?: number; lineTotalPaise?: number };
+type OrderStatusStep = { id: string; status: string; note?: string | null; createdAt: string };
+type InvoiceRecord = {
+  id: string;
+  invoiceNumber: string;
+  orderNumber: string;
+  tableCode?: string | null;
+  restaurantName: string;
+  restaurantAddress: string;
+  gstin: string;
+  issuedAt: string;
+  subtotalPaise: number;
+  discountPaise: number;
+  serviceChargePaise: number;
+  gstRateBps: number;
+  cgstPaise: number;
+  sgstPaise: number;
+  taxPaise: number;
+  totalPaise: number;
+  paymentMethod: string;
+  paymentStatus: string;
+};
 type OrderRecord = {
   id: string;
   orderNumber: string;
   channel?: string;
   status: string;
-  paymentStatus: 'PENDING' | 'PAID' | string;
+  paymentStatus: 'PENDING' | 'PAID' | 'REFUNDED' | string;
+  subtotalPaise?: number;
+  discountPaise?: number;
+  serviceChargePaise?: number;
+  gstRateBps?: number;
+  cgstPaise?: number;
+  sgstPaise?: number;
+  taxPaise?: number;
   totalPaise: number;
   createdAt: string;
   items: OrderItemSummary[];
+  statusHistory?: OrderStatusStep[];
+  invoice?: InvoiceRecord | null;
   table?: { code: string } | null;
   payments?: { provider?: string | null; providerPaymentId?: string | null }[];
 };
@@ -91,6 +135,15 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
 
   // Menu & Cart state
   const [menu, setMenu] = useState<MenuCategory[]>([]);
+  const [taxConfig, setTaxConfig] = useState<TaxConfig>({
+    restaurantName: 'RASORAA',
+    address: '39, Ambalathadayar Madam Street, Heritage Town, Pondicherry - 605 001',
+    gstin: '',
+    gstRateBps: 500,
+    cgstRateBps: 250,
+    sgstRateBps: 250,
+    serviceChargeBps: 0,
+  });
   const [loading, setLoading] = useState(true);
   const [menuError, setMenuError] = useState('');
   const [active, setActive] = useState('All');
@@ -174,12 +227,32 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
     return () => window.clearInterval(timer);
   }, [activeOrder?.id, activeOrder?.paymentStatus]);
 
-  // Load menu
+  // Load menu & tax config + refresh availability every 20s without manual page reload
   useEffect(() => {
-    apiRequest<MenuCategory[]>('/menu')
-      .then((categories) => setMenu(categories.filter((category) => category.items.length > 0)))
-      .catch((error: Error) => setMenuError(error.message))
-      .finally(() => setLoading(false));
+    let activeFlag = true;
+    const fetchMenuAndTax = () => {
+      apiRequest<MenuCategory[]>('/menu')
+        .then((categories) => {
+          if (activeFlag) setMenu(categories.filter((category) => category.items.length > 0));
+        })
+        .catch((error: Error) => {
+          if (activeFlag) setMenuError(error.message);
+        })
+        .finally(() => {
+          if (activeFlag) setLoading(false);
+        });
+      apiRequest<TaxConfig>('/menu/tax-config')
+        .then((cfg) => {
+          if (activeFlag && cfg) setTaxConfig(cfg);
+        })
+        .catch(() => undefined);
+    };
+    fetchMenuAndTax();
+    const timer = window.setInterval(fetchMenuAndTax, 20000);
+    return () => {
+      activeFlag = false;
+      window.clearInterval(timer);
+    };
   }, []);
 
   const categories = useMemo(() => ['All', ...menu.map((category) => category.name)], [menu]);
@@ -192,7 +265,11 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
     .filter((category) => category.items.length);
 
   const itemCount = cart.reduce((sum, line) => sum + line.quantity, 0);
-  const total = cart.reduce((sum, line) => sum + line.price * line.quantity, 0);
+  const subtotal = cart.reduce((sum, line) => sum + line.price * line.quantity, 0);
+  const serviceCharge = Math.round((subtotal * (taxConfig.serviceChargeBps || 0)) / 10000);
+  const cgst = Math.round(((subtotal + serviceCharge) * (taxConfig.cgstRateBps ?? 250)) / 10000);
+  const sgst = Math.round(((subtotal + serviceCharge) * (taxConfig.sgstRateBps ?? 250)) / 10000);
+  const total = subtotal + serviceCharge + cgst + sgst;
 
   function changeQuantity(item: MenuItem | CartLine, category: string, delta: number) {
     setCart((current) => {
@@ -402,12 +479,29 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
                       ? 'Your items are cooked and ready for serving!'
                       : isPreparing
                       ? 'Chef is preparing your order…'
+                      : activeOrder.status === 'CONFIRMED'
+                      ? 'Order accepted by kitchen'
                       : 'Order sent to the kitchen'}
                   </p>
                   <p className="mt-1 text-xs text-[#596052]">
                     {activeOrder.items.map((i) => `${i.quantity}× ${i.itemName}`).join(', ')} · Total:{' '}
                     <strong>{formatRupees(activeOrder.totalPaise)}</strong>
                   </p>
+                  {activeOrder.statusHistory && activeOrder.statusHistory.length > 0 && (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {activeOrder.statusHistory.map((step) => (
+                        <span
+                          key={step.id}
+                          className="inline-flex items-center gap-1 rounded-full border border-[#d5c7a6] bg-white/80 px-2.5 py-0.5 text-[10px] font-medium text-[#26352b]"
+                        >
+                          <span className="font-bold text-[#174f31]">{step.status}</span>
+                          <span className="text-[#6c6c5b]">
+                            {new Date(step.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
+                          </span>
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -517,18 +611,29 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
               >
                 {category.items.map((item) => {
                   const quantity = cart.find((line) => line.id === item.id)?.quantity ?? 0;
+                  const unavailable = item.isAvailable === false;
                   return (
-                    <article key={item.id} className="flex items-center justify-between gap-3 py-3.5">
+                    <article
+                      key={item.id}
+                      className={`flex items-center justify-between gap-3 py-3.5 ${unavailable ? 'opacity-65' : ''}`}
+                    >
                       <div className="flex min-w-0 items-center gap-3">
                         {item.imageUrl && (
                           <img
                             src={item.imageUrl}
                             alt={item.name}
-                            className="h-14 w-14 shrink-0 rounded-xl border border-[#ded2b7] object-cover"
+                            className={`h-14 w-14 shrink-0 rounded-xl border border-[#ded2b7] object-cover ${unavailable ? 'grayscale' : ''}`}
                           />
                         )}
                         <div className="min-w-0">
-                          <h3 className="text-sm font-semibold leading-snug">{item.name}</h3>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="text-sm font-semibold leading-snug">{item.name}</h3>
+                            {unavailable && (
+                              <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold uppercase text-red-700">
+                                Out of Stock
+                              </span>
+                            )}
+                          </div>
                           {item.description && (
                             <p className="mt-1 text-xs text-[#687060]">{item.description}</p>
                           )}
@@ -537,7 +642,11 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
                           </p>
                         </div>
                       </div>
-                      {quantity === 0 ? (
+                      {unavailable ? (
+                        <span className="shrink-0 rounded-full border border-neutral-300 bg-neutral-100 px-3 py-1.5 text-[10px] font-bold uppercase text-neutral-500">
+                          Unavailable
+                        </span>
+                      ) : quantity === 0 ? (
                         <button
                           type="button"
                           onClick={() => changeQuantity(item, category.name, 1)}
@@ -648,9 +757,29 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
               ))}
             </div>
 
-            <div className="mt-4 flex justify-between border-t border-[#d9cba9] pt-4 font-bold">
-              <span>Total</span>
-              <span>{formatRupees(total)}</span>
+            <div className="mt-4 space-y-1.5 border-t border-[#d9cba9] pt-4 text-xs text-[#596052]">
+              <div className="flex justify-between">
+                <span>Subtotal</span>
+                <span>{formatRupees(subtotal)}</span>
+              </div>
+              {serviceCharge > 0 && (
+                <div className="flex justify-between">
+                  <span>Service Charge</span>
+                  <span>{formatRupees(serviceCharge)}</span>
+                </div>
+              )}
+              <div className="flex justify-between">
+                <span>CGST ({((taxConfig.cgstRateBps ?? 250) / 100).toFixed(2).replace(/\.00$/, '')}%)</span>
+                <span>{formatRupees(cgst)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>SGST ({((taxConfig.sgstRateBps ?? 250) / 100).toFixed(2).replace(/\.00$/, '')}%)</span>
+                <span>{formatRupees(sgst)}</span>
+              </div>
+              <div className="flex justify-between border-t border-[#e2d8c2] pt-2 text-sm font-bold text-[#26352b]">
+                <span>Estimated Total</span>
+                <span>{formatRupees(total)}</span>
+              </div>
             </div>
 
             <form onSubmit={placeOrder} className="mt-5 space-y-3">
@@ -775,11 +904,68 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
                   </span>
                 </div>
               ))}
+              <div className="space-y-1.5 py-3 text-xs text-[#596052]">
+                <div className="flex justify-between">
+                  <span>Subtotal</span>
+                  <span>{formatRupees(activeOrder.subtotalPaise ?? activeOrder.totalPaise)}</span>
+                </div>
+                {(activeOrder.serviceChargePaise ?? 0) > 0 && (
+                  <div className="flex justify-between">
+                    <span>Service Charge</span>
+                    <span>{formatRupees(activeOrder.serviceChargePaise || 0)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between">
+                  <span>CGST ({((activeOrder.gstRateBps ?? 500) / 200).toFixed(2).replace(/\.00$/, '')}%)</span>
+                  <span>{formatRupees(activeOrder.cgstPaise ?? 0)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>SGST ({((activeOrder.gstRateBps ?? 500) / 200).toFixed(2).replace(/\.00$/, '')}%)</span>
+                  <span>{formatRupees(activeOrder.sgstPaise ?? 0)}</span>
+                </div>
+              </div>
               <div className="flex items-center justify-between py-3.5 text-base font-bold text-[#174f31]">
                 <span>Total Bill</span>
                 <span>{formatRupees(activeOrder.totalPaise)}</span>
               </div>
             </div>
+
+            {activeOrder.invoice && (
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    printRestaurantBill(
+                      {
+                        ...activeOrder.invoice!,
+                        items: activeOrder.items,
+                      },
+                      'thermal'
+                    )
+                  }
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#d5c7a6] bg-white py-2.5 text-xs font-semibold text-[#26352b] hover:bg-[#f3ecd9]"
+                >
+                  <Printer size={14} />
+                  <span>Thermal Receipt</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    printRestaurantBill(
+                      {
+                        ...activeOrder.invoice!,
+                        items: activeOrder.items,
+                      },
+                      'pdf'
+                    )
+                  }
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#d5c7a6] bg-white py-2.5 text-xs font-semibold text-[#26352b] hover:bg-[#f3ecd9]"
+                >
+                  <FileDown size={14} />
+                  <span>Download PDF</span>
+                </button>
+              </div>
+            )}
 
             {payMessage && (
               <p role="status" className="mt-4 rounded-xl bg-[#e7f2e8] p-3 text-xs text-[#174f31]">

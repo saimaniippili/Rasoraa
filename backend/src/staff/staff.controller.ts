@@ -11,11 +11,13 @@ import {
   CreateTableDto,
   MoveDirectionDto,
   OrdersFilterDto,
+  RefundOrderDto,
   ReservationsFilterDto,
   UpdateMenuAvailabilityDto,
   UpdateMenuItemDto,
   UpdateOrderStatusDto,
   UpdateReservationStatusDto,
+  UpdateSettingsDto,
   UpdateShowcaseCardDto,
   UpdateTableDto,
 } from './staff.dto.js';
@@ -149,5 +151,30 @@ export class StaffController {
   @Delete('showcase/:id')
   deleteShowcase(@Param('id') id: string) {
     return this.staff.deleteShowcaseCard(id);
+  }
+
+  @Get('settings')
+  settings() {
+    return this.staff.getSettings();
+  }
+
+  @Patch('settings')
+  updateSettings(@Body() dto: UpdateSettingsDto) {
+    return this.staff.updateSettings(dto);
+  }
+
+  @Get('invoices')
+  invoices() {
+    return this.staff.listInvoices();
+  }
+
+  @Post('orders/:id/invoice')
+  issueInvoice(@Param('id') id: string) {
+    return this.staff.issueOrderInvoice(id);
+  }
+
+  @Post('orders/:id/refund')
+  refundOrder(@Param('id') id: string, @Body() dto: RefundOrderDto) {
+    return this.staff.refundOrder(id, dto?.reason);
   }
 }

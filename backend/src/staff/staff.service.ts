@@ -1,6 +1,7 @@
 ﻿import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { DeliveryStatus, MenuGroup, OrderStatus, PaymentStatus, ReservationStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { DEFAULT_TAX_RULES, formatInvoiceNumber } from '../orders/billing.utils.js';
 import {
   CreateMenuCategoryDto,
   CreateMenuItemDto,
@@ -9,6 +10,7 @@ import {
   UpdateMenuItemDto,
   UpdateOrderStatusDto,
   UpdateReservationStatusDto,
+  UpdateSettingsDto,
   UpdateShowcaseCardDto,
   UpdateTableDto,
 } from './staff.dto.js';
@@ -38,7 +40,14 @@ export class StaffService {
   listOrders(status?: OrderStatus) {
     return this.prisma.order.findMany({
       where: status ? { status } : undefined,
-      include: { items: true, table: true, delivery: true },
+      include: {
+        items: true,
+        table: true,
+        delivery: true,
+        invoice: true,
+        payments: { orderBy: { createdAt: 'desc' }, take: 3 },
+        statusHistory: { orderBy: { createdAt: 'asc' } },
+      },
       orderBy: { createdAt: 'desc' },
       take: 100,
     });
@@ -377,5 +386,118 @@ export class StaffService {
     });
     if (result.count === 0) throw new NotFoundException('Showcase card not found.');
     return { deleted: true };
+  }
+
+  async getSettings() {
+    const existing = await this.prisma.restaurantSettings.findUnique({ where: { id: 'default' } });
+    if (existing) return existing;
+    return this.prisma.restaurantSettings.create({ data: { id: 'default', ...DEFAULT_TAX_RULES } });
+  }
+
+  async updateSettings(dto: UpdateSettingsDto) {
+    await this.getSettings();
+    const cgstRateBps = dto.cgstRateBps ?? (dto.gstRateBps !== undefined ? Math.round(dto.gstRateBps / 2) : undefined);
+    const sgstRateBps = dto.sgstRateBps ?? (dto.gstRateBps !== undefined ? dto.gstRateBps - Math.round(dto.gstRateBps / 2) : undefined);
+    const gstRateBps =
+      dto.gstRateBps ??
+      (cgstRateBps !== undefined && sgstRateBps !== undefined ? cgstRateBps + sgstRateBps : undefined);
+
+    return this.prisma.restaurantSettings.update({
+      where: { id: 'default' },
+      data: {
+        ...(dto.restaurantName !== undefined ? { restaurantName: dto.restaurantName.trim() } : {}),
+        ...(dto.legalName !== undefined ? { legalName: dto.legalName.trim() } : {}),
+        ...(dto.address !== undefined ? { address: dto.address.trim() } : {}),
+        ...(dto.phone !== undefined ? { phone: dto.phone.trim() } : {}),
+        ...(dto.gstin !== undefined ? { gstin: dto.gstin.trim().toUpperCase() } : {}),
+        ...(gstRateBps !== undefined ? { gstRateBps } : {}),
+        ...(cgstRateBps !== undefined ? { cgstRateBps } : {}),
+        ...(sgstRateBps !== undefined ? { sgstRateBps } : {}),
+        ...(dto.serviceChargeBps !== undefined ? { serviceChargeBps: dto.serviceChargeBps } : {}),
+        ...(dto.invoicePrefix !== undefined ? { invoicePrefix: dto.invoicePrefix.trim().toUpperCase() } : {}),
+      },
+    });
+  }
+
+  listInvoices() {
+    return this.prisma.invoice.findMany({
+      orderBy: { issuedAt: 'desc' },
+      take: 100,
+    });
+  }
+
+  async issueOrderInvoice(orderId: string) {
+    const existing = await this.prisma.invoice.findUnique({ where: { orderId } });
+    if (existing) return existing;
+
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      include: { table: { select: { code: true } }, payments: { orderBy: { createdAt: 'desc' }, take: 1 } },
+    });
+    if (!order) throw new NotFoundException('Order not found.');
+    const settings = await this.getSettings();
+    const year = new Date().getFullYear();
+    const count = await this.prisma.invoice.count();
+    const invoiceNumber = formatInvoiceNumber(settings.invoicePrefix, year, count + 1);
+
+    return this.prisma.invoice.create({
+      data: {
+        invoiceNumber,
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        tableCode: order.table?.code ?? null,
+        restaurantName: settings.legalName || settings.restaurantName,
+        restaurantAddress: settings.address,
+        gstin: settings.gstin,
+        customerName: order.customerName,
+        customerPhone: order.customerPhone,
+        subtotalPaise: order.subtotalPaise,
+        discountPaise: order.discountPaise,
+        serviceChargePaise: order.serviceChargePaise,
+        gstRateBps: order.gstRateBps,
+        cgstPaise: order.cgstPaise,
+        sgstPaise: order.sgstPaise,
+        taxPaise: order.taxPaise,
+        totalPaise: order.totalPaise,
+        paymentMethod: order.payments[0]?.provider || order.paymentMethod,
+        paymentStatus: order.paymentStatus,
+      },
+    });
+  }
+
+  async refundOrder(orderId: string, reason?: string) {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      include: { payments: { where: { status: PaymentStatus.PAID }, orderBy: { createdAt: 'desc' }, take: 1 } },
+    });
+    if (!order) throw new NotFoundException('Order not found.');
+    if (order.paymentStatus !== PaymentStatus.PAID) {
+      throw new BadRequestException('Only paid orders can be refunded.');
+    }
+
+    return this.prisma.$transaction(async (transaction) => {
+      const updatedOrder = await transaction.order.update({
+        where: { id: orderId },
+        data: { paymentStatus: PaymentStatus.REFUNDED },
+      });
+      if (order.payments[0]) {
+        await transaction.payment.update({
+          where: { id: order.payments[0].id },
+          data: { status: PaymentStatus.REFUNDED },
+        });
+        await transaction.paymentEvent.create({
+          data: {
+            paymentId: order.payments[0].id,
+            eventType: 'payment.refunded',
+            payload: { reason: reason?.trim() || 'Admin refund', refundedAt: new Date().toISOString() },
+          },
+        });
+      }
+      await transaction.invoice.updateMany({
+        where: { orderId },
+        data: { paymentStatus: PaymentStatus.REFUNDED },
+      });
+      return updatedOrder;
+    });
   }
 }

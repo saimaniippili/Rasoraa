@@ -228,3 +228,60 @@ export class UpdateShowcaseCardDto {
   @IsBoolean()
   isSignature?: boolean;
 }
+
+export class UpdateSettingsDto {
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  restaurantName?: string;
+
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  legalName?: string;
+
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  address?: string;
+
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  phone?: string;
+
+  @IsOptional()
+  @IsString()
+  gstin?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  gstRateBps?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  cgstRateBps?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  sgstRateBps?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  serviceChargeBps?: number;
+
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  invoicePrefix?: string;
+}
+
+export class RefundOrderDto {
+  @IsOptional()
+  @IsString()
+  reason?: string;
+}
