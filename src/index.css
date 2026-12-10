@@ -1864,6 +1864,9 @@ footer[class*="bg-[#e4d9bc]"] a:hover { color: #1b512d !important; }
 .rasoraa-experience > section#contact .sanctuary-suite-card .suite-muted-text {
   color: #ede8d4 !important;
 }
+.rasoraa-experience > section#contact .sanctuary-suite-card p[role="alert"] {
+  color: #fecaca !important;
+}
 .rasoraa-experience > section#contact .sanctuary-suite-card .bg-\[\#f3ecd9\] :is(span, label, p) {
   color: #26352b !important;
 }

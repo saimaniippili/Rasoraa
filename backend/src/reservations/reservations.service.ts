@@ -91,7 +91,7 @@ export class ReservationsService {
   async create(dto: CreateReservationDto, userId?: string) {
     const { date, startsAt, dateKey } = getReservationDateTime(dto.date, dto.timeSlot);
     return this.prisma.$transaction(async (transaction) => {
-      await transaction.$queryRawUnsafe('SELECT pg_advisory_xact_lock(hashtext($1))', dateKey);
+      await transaction.$executeRawUnsafe('SELECT pg_advisory_xact_lock(hashtext($1))', dateKey);
       const table = await this.findAvailableTable(transaction, startsAt, dto.guests, dto.tableCode);
       if (!table) {
         throw new ConflictException('That time is full. Please choose another time or party size.');
