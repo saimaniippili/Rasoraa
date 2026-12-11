@@ -25,6 +25,7 @@ import { FloatingHeroShowcase } from './home/FloatingHeroShowcase';
 import { CulinaryTimeCapsule } from './philosophy/CulinaryTimeCapsule';
 import { MenuItem, OFFICIAL_DISHES } from '../data/menuData';
 import { apiRequest } from '../lib/api';
+import { OtpAuthModal, type AuthUser } from './auth/OtpAuthModal';
 
 /* â”€â”€â”€ Visual Chronicles (Gallery) â”€â”€â”€ */
 const GALLERY_ITEMS: CoverFlowItem[] = [
@@ -307,18 +308,22 @@ export const RasoraaExperience: React.FC = () => {
       })
       .catch(() => undefined);
   }, []);
-  const [bookedTableCode, setBookedTableCode] = useState<string>('');
   const [bookingBusy, setBookingBusy] = useState(false);
   const [bookingError, setBookingError] = useState('');
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
 
-  const handleBookingSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (guestCount > 10) { updateGuestCount(10); return; }
-    if (!guestName.trim() || !guestPhone.trim() || bookingBusy) return;
+  useEffect(() => {
+    apiRequest<AuthUser>('/auth/me')
+      .then((user) => setAuthUser(user))
+      .catch(() => undefined);
+  }, []);
+
+  const submitReservation = async () => {
     setBookingBusy(true);
     setBookingError('');
     try {
-      const result = await apiRequest<{ status: string; table?: { code: string } }>('/reservations', {
+      await apiRequest<{ status: string; table?: { code: string } }>('/reservations', {
         method: 'POST',
         body: JSON.stringify({
           customerName: guestName.trim(),
@@ -329,12 +334,28 @@ export const RasoraaExperience: React.FC = () => {
           specialRequests: isJainDiet ? 'Strict Jain preparation (root-free)' : undefined,
         }),
       });
-      setBookedTableCode(result.table?.code || '');
       setIsBookingSuccess(true);
     } catch (error) {
       setBookingError(error instanceof Error ? error.message : 'Could not complete table booking.');
     } finally {
       setBookingBusy(false);
+    }
+  };
+
+  const handleBookingSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (guestCount > 10) { updateGuestCount(10); return; }
+    if (!guestName.trim() || !guestPhone.trim() || bookingBusy) return;
+    if (authUser) {
+      await submitReservation();
+      return;
+    }
+    try {
+      const user = await apiRequest<AuthUser>('/auth/me');
+      setAuthUser(user);
+      await submitReservation();
+    } catch {
+      setAuthModalOpen(true);
     }
   };
 
@@ -735,7 +756,6 @@ export const RasoraaExperience: React.FC = () => {
                     <button
                       onClick={() => {
                         setIsBookingSuccess(false);
-                        setBookedTableCode('');
                         setGuestName('');
                         setGuestPhone('');
                       }}
@@ -1215,6 +1235,20 @@ export const RasoraaExperience: React.FC = () => {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <OtpAuthModal
+        open={authModalOpen}
+        title="Sign In to Confirm Reservation"
+        subtitle="Verify your email or mobile number once to complete your table booking."
+        initialName={guestName}
+        initialPhone={guestPhone}
+        onClose={() => setAuthModalOpen(false)}
+        onAuthenticated={(user) => {
+          setAuthUser(user);
+          setAuthModalOpen(false);
+          void submitReservation();
+        }}
+      />
     </div>
   );
 };

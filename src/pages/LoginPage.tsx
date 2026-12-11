@@ -1,11 +1,11 @@
 ﻿import React, { useState } from 'react';
-import { CheckCircle2, Phone } from 'lucide-react';
+import { CheckCircle2, Mail, Phone, User } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { RESTAURANT_CONFIG } from '../config/restaurant.config';
 import { Button } from '../components/common/Button';
 import { apiRequest, formatRupees } from '../lib/api';
 
-type Customer = { id: string; name?: string | null; phone: string; role: string };
+type Customer = { id: string; name?: string | null; phone?: string | null; email?: string | null; role: string };
 type OrderSummary = { id: string; orderNumber: string; status: string; totalPaise: number; createdAt: string; items: { itemName: string; quantity: number }[]; delivery?: { status: string; trackingCode?: string | null; estimatedAt?: string | null } | null };
 
 export const LoginPage: React.FC = () => {
@@ -14,6 +14,9 @@ export const LoginPage: React.FC = () => {
   const registeredTable = /^[A-Za-z0-9-]{1,16}$/.test(tableParam)
     ? tableParam.toUpperCase()
     : sessionStorage.getItem('rasoraa_table_code') || '';
+  const [authMethod, setAuthMethod] = useState<'email' | 'phone'>('email');
+  const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
@@ -34,33 +37,59 @@ export const LoginPage: React.FC = () => {
 
   const handleSendOtp = async (event: React.FormEvent) => {
     event.preventDefault();
-    const digits = phoneNumber.replace(/\D/g, '');
-    if (digits.length < 10 || digits.length > 15) {
-      window.alert('Enter a valid phone number with 10 to 15 digits.');
-      return;
-    }
     setOtpError('');
+    if (authMethod === 'email') {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+        setOtpError('Enter a valid email address.');
+        return;
+      }
+    } else {
+      const digits = phoneNumber.replace(/\D/g, '');
+      if (digits.length < 10 || digits.length > 15) {
+        setOtpError('Enter a valid phone number with 10 to 15 digits.');
+        return;
+      }
+    }
     setBusy(true);
     try {
-      const res = await apiRequest<{ message: string; devOtp?: string }>('/auth/otp/request', { method: 'POST', body: JSON.stringify({ phone: phoneNumber }) });
+      const payload = authMethod === 'email' ? { email: email.trim() } : { phone: phoneNumber.trim() };
+      const res = await apiRequest<{ message: string; devOtp?: string }>('/auth/otp/request', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
       setOtpSent(true);
       setOtp('');
       setDevOtpHint(res.devOtp || '');
-    } catch (error) { setOtpError(error instanceof Error ? error.message : 'Could not send code.'); }
-    finally { setBusy(false); }
+    } catch (error) {
+      setOtpError(error instanceof Error ? error.message : 'Could not send code.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   const handleSignIn = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!otpSent) return;
+    setOtpError('');
     setBusy(true);
     try {
-      const result = await apiRequest<{ user: Customer }>('/auth/otp/verify', { method: 'POST', body: JSON.stringify({ phone: phoneNumber, code: otp }) });
+      const payload = {
+        ...(authMethod === 'email' ? { email: email.trim() } : { phone: phoneNumber.trim() }),
+        code: otp,
+        ...(fullName.trim() ? { name: fullName.trim() } : {}),
+      };
+      const result = await apiRequest<{ user: Customer }>('/auth/otp/verify', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
       setCustomer(result.user);
       setAuthSuccess(true);
       setHistory(await apiRequest<OrderSummary[]>('/me/orders'));
-    } catch (error) { setOtpError(error instanceof Error ? error.message : 'Verification failed.'); }
-    finally { setBusy(false); }
+    } catch (error) {
+      setOtpError(error instanceof Error ? error.message : 'Verification failed.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   const handleSignOut = async () => {
@@ -80,7 +109,7 @@ export const LoginPage: React.FC = () => {
             />
           </Link>
           <p className="text-xs font-bold uppercase tracking-widest text-[#1b512d]">
-            Sign in with your phone
+            Sign in or Sign up with OTP
           </p>
         </div>
 
@@ -90,8 +119,12 @@ export const LoginPage: React.FC = () => {
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-[#b9c9b7] bg-[#e7eee3] text-[#1b512d]">
                 <CheckCircle2 className="h-7 w-7" />
               </div>
-              <h1 className="font-serif text-2xl font-semibold text-[#26352b]">You’re signed in</h1>
-              <p className="text-sm text-[#596258]">Signed in with {customer?.phone}. Your order history is private to this account.</p>
+              <h1 className="font-serif text-2xl font-semibold text-[#26352b]">
+                {customer?.name ? `Welcome, ${customer.name}` : 'You’re signed in'}
+              </h1>
+              <p className="text-sm text-[#596258]">
+                Signed in with {customer?.email || customer?.phone}. Your order history is private to this account.
+              </p>
               {registeredTable && (
                 <Link to={`/order?table=${encodeURIComponent(registeredTable)}`} className="block pt-2">
                   <Button variant="primary" size="md" className="w-full bg-[#1b512d] font-semibold text-[#f8f3e5] hover:bg-[#143d22]">
@@ -111,32 +144,108 @@ export const LoginPage: React.FC = () => {
             </div>
           ) : (
             <>
-              <div className="mb-7 text-center">
-                <h1 className="font-serif text-2xl font-semibold text-[#26352b]">Phone Sign In</h1>
-                <p className="mt-1 text-sm text-[#596258]">We’ll verify your number with a one-time code.</p>
+              <div className="mb-6 text-center">
+                <h1 className="font-serif text-2xl font-semibold text-[#26352b]">Guest Sign In / Sign Up</h1>
+                <p className="mt-1 text-sm text-[#596258]">
+                  Verify your email or mobile number with a one-time code.
+                </p>
               </div>
 
-              <form onSubmit={otpSent ? handleSignIn : handleSendOtp} className="space-y-5">
-                <div>
-                  <label htmlFor="phone-number" className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#354339]">
-                    Phone number
-                  </label>
-                  <div className="relative">
-                    <Phone className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8e6c3c]" />
-                    <input
-                      id="phone-number"
-                      type="tel"
-                      inputMode="tel"
-                      autoComplete="tel"
-                      readOnly={otpSent}
-                      required
-                      value={phoneNumber}
-                      onChange={(event) => setPhoneNumber(event.target.value)}
-                      placeholder="+91 98765 43210"
-                      className="w-full rounded-xl border border-[#d5c7a6] bg-[#efe5cc] py-3 pl-11 pr-4 text-sm text-[#26352b] placeholder:text-[#77796f] focus:border-[#1b512d] focus:bg-[#fdfaf1] focus:outline-none"
-                    />
-                  </div>
+              {!otpSent && (
+                <div className="mb-5 grid grid-cols-2 gap-2 rounded-xl border border-[#d5c7a6] bg-[#efe5cc] p-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthMethod('email');
+                      setOtpError('');
+                    }}
+                    className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-colors ${
+                      authMethod === 'email' ? 'bg-[#1b512d] text-[#f8f3e5]' : 'text-[#26352b]'
+                    }`}
+                  >
+                    <Mail className="h-3.5 w-3.5" />
+                    <span>Email OTP</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthMethod('phone');
+                      setOtpError('');
+                    }}
+                    className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-colors ${
+                      authMethod === 'phone' ? 'bg-[#1b512d] text-[#f8f3e5]' : 'text-[#26352b]'
+                    }`}
+                  >
+                    <Phone className="h-3.5 w-3.5" />
+                    <span>Mobile SMS</span>
+                  </button>
                 </div>
+              )}
+
+              <form onSubmit={otpSent ? handleSignIn : handleSendOtp} className="space-y-4">
+                {!otpSent && (
+                  <div>
+                    <label htmlFor="guest-name" className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#354339]">
+                      Your Name (optional)
+                    </label>
+                    <div className="relative">
+                      <User className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8e6c3c]" />
+                      <input
+                        id="guest-name"
+                        type="text"
+                        value={fullName}
+                        onChange={(event) => setFullName(event.target.value)}
+                        placeholder="Your name"
+                        className="w-full rounded-xl border border-[#d5c7a6] bg-[#efe5cc] py-3 pl-11 pr-4 text-sm text-[#26352b] placeholder:text-[#77796f] focus:border-[#1b512d] focus:bg-[#fdfaf1] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {authMethod === 'email' ? (
+                  <div>
+                    <label htmlFor="guest-email" className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#354339]">
+                      Email address
+                    </label>
+                    <div className="relative">
+                      <Mail className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8e6c3c]" />
+                      <input
+                        id="guest-email"
+                        type="email"
+                        autoComplete="email"
+                        readOnly={otpSent}
+                        required
+                        value={email}
+                        onChange={(event) => setEmail(event.target.value)}
+                        placeholder="you@example.com"
+                        className="w-full rounded-xl border border-[#d5c7a6] bg-[#efe5cc] py-3 pl-11 pr-4 text-sm text-[#26352b] placeholder:text-[#77796f] focus:border-[#1b512d] focus:bg-[#fdfaf1] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div>
+                    <label htmlFor="phone-number" className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#354339]">
+                      Phone number
+                    </label>
+                    <div className="relative">
+                      <Phone className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8e6c3c]" />
+                      <input
+                        id="phone-number"
+                        type="tel"
+                        inputMode="tel"
+                        autoComplete="tel"
+                        readOnly={otpSent}
+                        required
+                        value={phoneNumber}
+                        onChange={(event) => setPhoneNumber(event.target.value)}
+                        placeholder="+91 98765 43210"
+                        className="w-full rounded-xl border border-[#d5c7a6] bg-[#efe5cc] py-3 pl-11 pr-4 text-sm text-[#26352b] placeholder:text-[#77796f] focus:border-[#1b512d] focus:bg-[#fdfaf1] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {!otpSent && otpError && <p className="text-xs font-medium text-[#9b3d32]">{otpError}</p>}
 
                 {otpSent && (
                   <div>
@@ -161,7 +270,11 @@ export const LoginPage: React.FC = () => {
                         Dev OTP: <strong>{devOtpHint}</strong>
                       </p>
                     )}
-                    <p className="mt-2 text-xs leading-relaxed text-[#596258]">Enter the one-time code sent to your phone.</p>
+                    <p className="mt-2 text-xs leading-relaxed text-[#596258]">
+                      {authMethod === 'email'
+                        ? 'Enter the 6-digit code sent to your email.'
+                        : 'Enter the 6-digit code sent to your mobile number.'}
+                    </p>
                   </div>
                 )}
 
@@ -172,13 +285,13 @@ export const LoginPage: React.FC = () => {
                   disabled={busy || (otpSent && otp.length < 6)}
                   className="w-full rounded-xl bg-[#1b512d] py-3 font-semibold text-[#f8f3e5] shadow-md hover:bg-[#143d22] disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {busy ? 'Please wait…' : otpSent ? 'Sign In' : 'Send OTP'}
+                  {busy ? 'Please wait…' : otpSent ? 'Verify & Sign In' : 'Send OTP'}
                 </Button>
               </form>
 
               {otpSent && (
-                <button type="button" onClick={() => { setOtpSent(false); setOtp(''); }} className="mt-5 w-full text-center text-sm font-medium text-[#1b512d] hover:underline">
-                  Change phone number
+                <button type="button" onClick={() => { setOtpSent(false); setOtp(''); setOtpError(''); }} className="mt-5 w-full text-center text-sm font-medium text-[#1b512d] hover:underline">
+                  Change {authMethod === 'email' ? 'email address' : 'phone number'}
                 </button>
               )}
             </>

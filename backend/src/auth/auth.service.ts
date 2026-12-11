@@ -12,6 +12,7 @@ import { JwtService } from '@nestjs/jwt';
 import { UserRole } from '@prisma/client';
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { EmailService } from '../notifications/email.service.js';
 import { AdminLoginDto, RequestOtpDto, VerifyOtpDto } from './auth.dto.js';
 
 @Injectable()
@@ -22,6 +23,7 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
+    private readonly emailService: EmailService,
   ) {}
 
   normalizePhone(phone: string) {
@@ -33,25 +35,88 @@ export class AuthService {
     return '+' + international;
   }
 
-  private otpHash(phone: string, code: string) {
+  normalizeEmail(email: string) {
+    const clean = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) {
+      throw new BadRequestException('Enter a valid email address.');
+    }
+    return clean;
+  }
+
+  private resolveTarget(dto: RequestOtpDto): { channel: 'email' | 'phone'; key: string; display: string } {
+    if (dto.email?.trim()) {
+      const email = this.normalizeEmail(dto.email);
+      return { channel: 'email', key: `email:${email}`, display: email };
+    }
+    if (dto.phone?.trim()) {
+      const phone = this.normalizePhone(dto.phone);
+      return { channel: 'phone', key: phone, display: phone };
+    }
+    throw new BadRequestException('Enter either an email address or a mobile number.');
+  }
+
+  private otpHash(identifier: string, code: string) {
     return createHmac('sha256', this.config.getOrThrow<string>('OTP_HASH_SECRET'))
-      .update(phone + ':' + code)
+      .update(identifier + ':' + code)
       .digest('hex');
   }
 
-  private async deliverOtp(phone: string, code: string) {
-    const provider = this.config.get<string>('OTP_PROVIDER', 'console');
-    if (provider === 'console' && this.config.get<string>('NODE_ENV') !== 'production') {
-      this.logger.warn('Local development OTP for ' + phone.slice(-4).padStart(phone.length, '*') + ': ' + code);
-      return;
+  private async deliverSmsOtp(phone: string, code: string): Promise<boolean> {
+    const provider = this.config.get<string>('OTP_PROVIDER', 'console').toLowerCase();
+    if (provider === 'fast2sms') {
+      const apiKey = this.config.get<string>('FAST2SMS_API_KEY', '').trim();
+      if (!apiKey) throw new ServiceUnavailableException('FAST2SMS_API_KEY is missing.');
+      const res = await fetch('https://www.fast2sms.com/dev/bulkV2', {
+        method: 'POST',
+        headers: { authorization: apiKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          route: 'otp',
+          variables_values: code,
+          numbers: phone.replace(/\D/g, '').slice(-10),
+        }),
+      });
+      if (!res.ok) throw new ServiceUnavailableException('Could not send SMS OTP via Fast2SMS.');
+      return true;
     }
-    throw new ServiceUnavailableException('SMS OTP delivery is not configured for this environment.');
+
+    if (provider === 'twilio') {
+      const sid = this.config.get<string>('TWILIO_ACCOUNT_SID', '').trim();
+      const token = this.config.get<string>('TWILIO_AUTH_TOKEN', '').trim();
+      const from = this.config.get<string>('TWILIO_FROM', '').trim();
+      if (!sid || !token || !from) throw new ServiceUnavailableException('Twilio SMS credentials are missing.');
+      const body = new URLSearchParams({
+        To: phone,
+        From: from,
+        Body: `${code} is your RASORAA verification code. Valid for 5 minutes.`,
+      });
+      const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
+        method: 'POST',
+        headers: {
+          Authorization: 'Basic ' + Buffer.from(`${sid}:${token}`).toString('base64'),
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: body.toString(),
+      });
+      if (!res.ok) throw new ServiceUnavailableException('Could not send SMS OTP via Twilio.');
+      return true;
+    }
+
+    const allowDemo =
+      this.config.get<string>('NODE_ENV') !== 'production' ||
+      this.config.get<string>('OTP_DEMO_MODE', 'false').toLowerCase() === 'true';
+    if (allowDemo) {
+      this.logger.warn('OTP for ' + phone.slice(-4).padStart(phone.length, '*') + ': ' + code);
+      return false;
+    }
+    throw new ServiceUnavailableException(
+      'SMS OTP gateway is not configured yet. Please sign in with Email OTP or configure FAST2SMS_API_KEY / Twilio.',
+    );
   }
 
   async requestOtp(dto: RequestOtpDto) {
-    const phone = this.normalizePhone(dto.phone);
+    const target = this.resolveTarget(dto);
     const now = new Date();
-    const existing = await this.prisma.otpChallenge.findUnique({ where: { phone } });
+    const existing = await this.prisma.otpChallenge.findUnique({ where: { phone: target.key } });
     const inWindow = existing && now.getTime() - existing.windowStartedAt.getTime() < 60 * 60 * 1000;
     if (existing && now.getTime() - existing.lastSentAt.getTime() < 30 * 1000) {
       throw new HttpException('Wait 30 seconds before requesting another code.', HttpStatus.TOO_MANY_REQUESTS);
@@ -61,11 +126,11 @@ export class AuthService {
     }
 
     const code = randomInt(0, 1_000_000).toString().padStart(6, '0');
-    const codeHash = this.otpHash(phone, code);
+    const codeHash = this.otpHash(target.key, code);
     await this.prisma.otpChallenge.upsert({
-      where: { phone },
+      where: { phone: target.key },
       create: {
-        phone,
+        phone: target.key,
         codeHash,
         expiresAt: new Date(now.getTime() + 5 * 60 * 1000),
         attemptCount: 0,
@@ -83,19 +148,35 @@ export class AuthService {
         consumedAt: null,
       },
     });
-    await this.deliverOtp(phone, code);
-    const isLocalConsole =
-      this.config.get<string>('OTP_PROVIDER', 'console') === 'console' &&
-      this.config.get<string>('NODE_ENV') !== 'production';
+
+    let deliveredExternally = false;
+    if (target.channel === 'email') {
+      deliveredExternally = await this.emailService.sendOtpEmail(target.display, code);
+      if (!deliveredExternally && this.config.get<string>('NODE_ENV') === 'production' && this.config.get<string>('OTP_DEMO_MODE', 'false').toLowerCase() !== 'true') {
+        throw new ServiceUnavailableException('Email OTP provider is not configured yet. Set EMAIL_PROVIDER=brevo or resend.');
+      }
+    } else {
+      deliveredExternally = await this.deliverSmsOtp(target.display, code);
+    }
+
+    const showDevOtp =
+      !deliveredExternally &&
+      (this.config.get<string>('NODE_ENV') !== 'production' ||
+        this.config.get<string>('OTP_DEMO_MODE', 'false').toLowerCase() === 'true');
+
     return {
-      message: 'If this number can receive a code, an OTP has been sent.',
-      ...(isLocalConsole ? { devOtp: code } : {}),
+      channel: target.channel,
+      message:
+        target.channel === 'email'
+          ? 'A 6-digit verification code has been sent to your email.'
+          : 'A 6-digit verification code has been sent via SMS.',
+      ...(showDevOtp ? { devOtp: code } : {}),
     };
   }
 
   async verifyOtp(dto: VerifyOtpDto) {
-    const phone = this.normalizePhone(dto.phone);
-    const challenge = await this.prisma.otpChallenge.findUnique({ where: { phone } });
+    const target = this.resolveTarget(dto);
+    const challenge = await this.prisma.otpChallenge.findUnique({ where: { phone: target.key } });
     const now = new Date();
     if (!challenge || challenge.consumedAt || challenge.expiresAt <= now) {
       throw new UnauthorizedException('The code is invalid or expired. Request a new code.');
@@ -105,30 +186,37 @@ export class AuthService {
     }
 
     const expected = Buffer.from(challenge.codeHash, 'hex');
-    const provided = Buffer.from(this.otpHash(phone, dto.code), 'hex');
+    const provided = Buffer.from(this.otpHash(target.key, dto.code), 'hex');
     if (expected.length !== provided.length || !timingSafeEqual(expected, provided)) {
       await this.prisma.otpChallenge.update({
-        where: { phone },
+        where: { phone: target.key },
         data: { attemptCount: { increment: 1 } },
       });
       throw new UnauthorizedException('The code is invalid or expired.');
     }
 
     const consumed = await this.prisma.otpChallenge.updateMany({
-      where: { phone, codeHash: challenge.codeHash, consumedAt: null, expiresAt: { gt: now } },
+      where: { phone: target.key, codeHash: challenge.codeHash, consumedAt: null, expiresAt: { gt: now } },
       data: { consumedAt: now },
     });
     if (consumed.count !== 1) throw new UnauthorizedException('The code was already used. Request a new code.');
 
-    const role = this.roleFor(phone);
     const trimmedName = dto.name?.trim();
-    const user = await this.prisma.user.upsert({
-      where: { phone },
-      create: { phone, role, ...(trimmedName ? { name: trimmedName } : {}) },
-      update: { role, ...(trimmedName ? { name: trimmedName } : {}) },
-      select: { id: true, name: true, phone: true, email: true, role: true },
-    });
-    const token = await this.jwt.signAsync({ sub: user.id, phone: user.phone, role: user.role });
+    const user =
+      target.channel === 'email'
+        ? await this.prisma.user.upsert({
+            where: { email: target.display },
+            create: { email: target.display, role: UserRole.CUSTOMER, ...(trimmedName ? { name: trimmedName } : {}) },
+            update: { ...(trimmedName ? { name: trimmedName } : {}) },
+            select: { id: true, name: true, phone: true, email: true, role: true },
+          })
+        : await this.prisma.user.upsert({
+            where: { phone: target.display },
+            create: { phone: target.display, role: this.roleFor(target.display), ...(trimmedName ? { name: trimmedName } : {}) },
+            update: { role: this.roleFor(target.display), ...(trimmedName ? { name: trimmedName } : {}) },
+            select: { id: true, name: true, phone: true, email: true, role: true },
+          });
+    const token = await this.jwt.signAsync({ sub: user.id, phone: user.phone, email: user.email, role: user.role });
     return { user, token };
   }
 

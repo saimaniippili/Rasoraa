@@ -75,7 +75,7 @@ enum DeliveryStatus {
 model User {
   id           String        @id @default(cuid())
   name         String?
-  phone        String        @unique
+  phone        String?       @unique
   email        String?       @unique
   role         UserRole      @default(CUSTOMER)
   addresses    UserAddress[]

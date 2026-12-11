@@ -1,32 +1,32 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>/</loc>
+    <loc>https://rasoraa.com/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>/menu</loc>
+    <loc>https://rasoraa.com/menu</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>/order</loc>
+    <loc>https://rasoraa.com/order</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>/online-order</loc>
+    <loc>https://rasoraa.com/online-order</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>/reservations</loc>
+    <loc>https://rasoraa.com/reservations</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>/story</loc>
+    <loc>https://rasoraa.com/story</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>

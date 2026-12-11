@@ -1,10 +1,15 @@
-﻿import { IsNotEmpty, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+﻿import { IsEmail, IsNotEmpty, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 
 export class RequestOtpDto {
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
   @Matches(/^[+\d()\s-]{8,22}$/)
-  phone!: string;
+  phone?: string;
+
+  @IsOptional()
+  @IsEmail()
+  @MaxLength(120)
+  email?: string;
 }
 
 export class VerifyOtpDto extends RequestOtpDto {

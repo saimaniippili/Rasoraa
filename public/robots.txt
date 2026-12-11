@@ -3,4 +3,4 @@ Allow: /
 Disallow: /owner-portal
 Disallow: /api/
 
-Sitemap: /sitemap.xml
+Sitemap: https://rasoraa.com/sitemap.xml
