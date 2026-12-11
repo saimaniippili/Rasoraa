@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2 } from 'lucide-react';
 import { apiRequest } from '../lib/api';
+import { OtpAuthModal, type AuthUser } from '../components/auth/OtpAuthModal';
 
 type TableSlotStatus = {
   id: string;
@@ -27,6 +28,14 @@ export const ReservationsPage: React.FC = () => {
   const [availability, setAvailability] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [bookedConfirmation, setBookedConfirmation] = useState<{ tableCode?: string; status: string } | null>(null);
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+
+  useEffect(() => {
+    apiRequest<AuthUser>('/auth/me')
+      .then((user) => setAuthUser(user))
+      .catch(() => undefined);
+  }, []);
   const [errorMessage, setErrorMessage] = useState('');
 
   async function refreshAvailability() {
@@ -51,8 +60,7 @@ export const ReservationsPage: React.FC = () => {
     void refreshAvailability();
   }, [date, time, guests]);
 
-  async function submit(event: React.FormEvent) {
-    event.preventDefault();
+  async function performReservationSubmit() {
     setBusy(true);
     setErrorMessage('');
     setBookedConfirmation(null);
@@ -80,6 +88,21 @@ export const ReservationsPage: React.FC = () => {
       await refreshAvailability();
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (authUser) {
+      await performReservationSubmit();
+      return;
+    }
+    try {
+      const user = await apiRequest<AuthUser>('/auth/me');
+      setAuthUser(user);
+      await performReservationSubmit();
+    } catch {
+      setAuthModalOpen(true);
     }
   }
 
@@ -283,6 +306,20 @@ export const ReservationsPage: React.FC = () => {
           </form>
         </div>
       </div>
+
+      <OtpAuthModal
+        open={authModalOpen}
+        title="Sign In to Confirm Reservation"
+        subtitle="Verify your email or mobile number once to complete your table booking."
+        initialName={name}
+        initialPhone={phone}
+        onClose={() => setAuthModalOpen(false)}
+        onAuthenticated={(user) => {
+          setAuthUser(user);
+          setAuthModalOpen(false);
+          void performReservationSubmit();
+        }}
+      />
     </main>
   );
 };

@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { apiRequest, formatRupees } from '../lib/api';
 import { printRestaurantBill } from '../lib/invoicePrint';
+import { OtpAuthModal, type AuthUser } from '../components/auth/OtpAuthModal';
 
 type MenuItem = {
   id: string;
@@ -43,7 +44,6 @@ type TaxConfig = {
 };
 type MenuCategory = { id: string; name: string; items: MenuItem[] };
 type CartLine = { id: string; name: string; category: string; price: number; quantity: number };
-type Customer = { id: string; name?: string | null; phone: string; role: string };
 type OrderItemSummary = { id?: string; itemName: string; quantity: number; unitPricePaise?: number; lineTotalPaise?: number };
 type OrderStatusStep = { id: string; status: string; note?: string | null; createdAt: string };
 type InvoiceRecord = {
@@ -153,6 +153,8 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [notice, setNotice] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -167,10 +169,12 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
 
   // Pre-fill profile if logged in, and restore active table order if any
   useEffect(() => {
-    apiRequest<Customer>('/auth/me')
+    apiRequest<AuthUser>('/auth/me')
       .then((user) => {
+        setAuthUser(user);
         if (user.name) setName(user.name);
         if (user.phone) setPhone(user.phone);
+        if (user.email) setEmail(user.email);
       })
       .catch(() => undefined);
 
@@ -693,7 +697,22 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
       {itemCount > 0 && (
         <button
           type="button"
-          onClick={() => setCartOpen(true)}
+          onClick={async () => {
+            if (authUser) {
+              setCartOpen(true);
+              return;
+            }
+            try {
+              const user = await apiRequest<AuthUser>('/auth/me');
+              setAuthUser(user);
+              if (user.name && !name) setName(user.name);
+              if (user.phone && !phone) setPhone(user.phone);
+              if (user.email && !email) setEmail(user.email);
+              setCartOpen(true);
+            } catch {
+              setAuthModalOpen(true);
+            }
+          }}
           className="fixed bottom-4 left-4 right-4 z-40 mx-auto flex max-w-3xl items-center justify-between rounded-2xl bg-[#174f31] px-5 py-4 text-white shadow-xl"
         >
           <span className="flex items-center gap-3">
@@ -1056,6 +1075,24 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
           </section>
         </div>
       )}
+
+      <OtpAuthModal
+        open={authModalOpen}
+        title="Sign In to Review Cart & Order"
+        subtitle="Verify your email or mobile number once to place your order and receive live updates."
+        initialName={name}
+        initialPhone={phone}
+        initialEmail={email}
+        onClose={() => setAuthModalOpen(false)}
+        onAuthenticated={(user) => {
+          setAuthUser(user);
+          if (user.name) setName(user.name);
+          if (user.phone) setPhone(user.phone);
+          if (user.email) setEmail(user.email);
+          setAuthModalOpen(false);
+          setCartOpen(true);
+        }}
+      />
     </main>
   );
 };
