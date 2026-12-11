@@ -8,21 +8,21 @@ import { Link } from 'react-router-dom';
 export const StoryPage: React.FC = () => {
   const masterChefs = [
     {
-      name: 'Ustad Tariq Nizamuddin',
-      role: 'Executive Culinary Custodian',
-      bio: 'Carrying forward five generations of royal Awadhi dum craftsmanship, mastering 36-spice alchemies and earthenware slow-simmering.',
+      name: 'Varied Vegetarian Dining',
+      role: 'A menu with choice',
+      bio: 'From South Indian meals and North Indian classics to Chinese favourites, Continental selections and more, there is something to enjoy at Rasoraa.',
       image: 'https://images.unsplash.com/photo-1577219491135-ce391730fb2c?auto=format&fit=crop&w=600&q=80',
     },
     {
-      name: 'Pandit Radheshyam Sharma',
-      role: 'Master Mithai Artisan',
-      bio: 'Varanasi-trained confectioner who crafts our signature rabri, saffron-infused chenna rasmalai, and 24-karat gold leaf desserts.',
+      name: 'Careful Preparation',
+      role: 'Made with care',
+      bio: 'Food is prepared with attention to taste, freshness and presentation.',
       image: 'https://images.unsplash.com/photo-1583394293214-28ded15ee548?auto=format&fit=crop&w=600&q=80',
     },
     {
-      name: 'Dr. Anandita Sen',
-      role: 'Ayurvedic Botanical Sommelier',
-      bio: 'Designs our cold-pressed spice infusions, blue pea flower welcome elixirs, and single-estate Assam and Darjeeling tea pairings.',
+      name: 'For Every Occasion',
+      role: 'Made for sharing',
+      bio: 'A welcoming choice for families, friends and group dining.',
       image: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=600&q=80',
     },
   ];
@@ -43,13 +43,13 @@ export const StoryPage: React.FC = () => {
         <div className="relative z-20 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-slate-900/90 border border-emerald-500/30 text-emerald-300 text-xs font-sans font-bold uppercase tracking-wider mb-4">
             <Compass className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Terroir & Imperial Lineage</span>
+            <span>A World of Taste</span>
           </div>
           <h1 className="font-serif text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight mb-4 text-white">
-            The Soul of RASORAA
+            More Than Food. It’s an Experience.
           </h1>
           <p className="text-base sm:text-lg text-slate-200 max-w-2xl mx-auto leading-relaxed font-sans font-normal">
-            Founded to resurrect the forgotten grandeur of ancient Indian vegetarian banquets — where pure vegetable creations were celebrated as imperial ceremonies of taste and spirituality.
+            At Rasoraa, we believe good food brings people together. Our idea is simple: create a welcoming place where guests can enjoy a wide choice of vegetarian food, discover different flavours and make everyday dining feel special.
           </p>
         </div>
       </section>
@@ -62,7 +62,7 @@ export const StoryPage: React.FC = () => {
               The Guiding Philosophy
             </span>
             <h2 className="font-serif text-3xl sm:text-4xl font-bold text-slate-900 leading-[1.15]">
-              "Vegetarian gastronomy in royal India was not a compromise — it was sovereign art."
+              “Our menu brings together the comfort of Indian cuisine and the excitement of multi-cuisine dining.”
             </h2>
             <p className="text-base text-slate-700 leading-relaxed font-sans">
               {RESTAURANT_CONFIG.story.p1}
@@ -83,8 +83,8 @@ export const StoryPage: React.FC = () => {
 
               <div className="p-5 bg-white rounded-2xl border border-slate-200 shadow-card">
                 <HeartHandshake className="w-5 h-5 text-sky-600 mb-2" />
-                <div className="font-bold text-slate-900 text-sm">Sacred Satvik Standards</div>
-                <div className="text-xs text-slate-500 mt-1">Zero meat, zero cross-contamination, separate Jain kitchen</div>
+                <div className="font-bold text-slate-900 text-sm">Jain options</div>
+                <div className="text-xs text-slate-500 mt-1">Ask our team to confirm ingredients and preparation</div>
               </div>
             </div>
           </div>
@@ -115,9 +115,9 @@ export const StoryPage: React.FC = () => {
       <section className="py-20 bg-white border-y border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <SectionHeading
-            eyebrow="Custodians of Taste"
-            title="The Masters Behind the Alchemy"
-            subtitle="Meet the culinary architects preserving centuries-old royal recipes and confectionery arts."
+            eyebrow="Our Commitments"
+            title="Our Commitments"
+            subtitle="A varied vegetarian dining experience, careful preparation, friendly hospitality and a memorable visit."
           />
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mt-12">
@@ -154,13 +154,13 @@ export const StoryPage: React.FC = () => {
       <section className="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="bg-slate-950 text-white rounded-3xl p-8 sm:p-14 border border-slate-800 shadow-modal text-center max-w-4xl mx-auto">
           <span className="text-xs uppercase font-sans tracking-widest text-amber-400 font-bold block mb-3">
-            Experience the Heritage in Person
+            Come, Experience Rasoraa!
           </span>
           <h2 className="font-serif text-3xl sm:text-5xl font-bold mb-4 text-white">
-            Reserve Your Imperial Table
+            Reserve a Table
           </h2>
           <p className="text-sm sm:text-base text-slate-300 max-w-xl mx-auto mb-8 font-sans">
-            Allow us to welcome you to our courtyards and dining salons for an unforgettable exploration of authentic Indian vegetarian culinary traditions.
+            Visit us in the heart of White Town, Puducherry. We look forward to welcoming you.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link to="/reservations">

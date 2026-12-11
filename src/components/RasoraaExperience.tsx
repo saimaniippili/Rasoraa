@@ -308,7 +308,6 @@ export const RasoraaExperience: React.FC = () => {
       })
       .catch(() => undefined);
   }, []);
-  const [bookedTableCode, setBookedTableCode] = useState<string>('');
   const [bookingBusy, setBookingBusy] = useState(false);
   const [bookingError, setBookingError] = useState('');
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
@@ -324,7 +323,7 @@ export const RasoraaExperience: React.FC = () => {
     setBookingBusy(true);
     setBookingError('');
     try {
-      const result = await apiRequest<{ status: string; table?: { code: string } }>('/reservations', {
+      await apiRequest<{ status: string; table?: { code: string } }>('/reservations', {
         method: 'POST',
         body: JSON.stringify({
           customerName: guestName.trim(),
@@ -335,7 +334,6 @@ export const RasoraaExperience: React.FC = () => {
           specialRequests: isJainDiet ? 'Strict Jain preparation (root-free)' : undefined,
         }),
       });
-      setBookedTableCode(result.table?.code || '');
       setIsBookingSuccess(true);
     } catch (error) {
       setBookingError(error instanceof Error ? error.message : 'Could not complete table booking.');
@@ -404,19 +402,19 @@ export const RasoraaExperience: React.FC = () => {
 
               <div className="space-y-4">
                 <p className="font-serif italic text-2xl sm:text-3xl text-[#4B5145] font-light tracking-wide">
-                  Where Ancient Living Fire Meets
+                  RASORAA — A World of Taste
                 </p>
                 <h1 className="font-serif text-3.5xl sm:text-6xl xl:text-7xl font-light tracking-tight text-[#26352B] leading-[1.08] break-words">
-                  Vegetarian Craft,{' '}
+                  Every Bite.{' '}
                   <br className="hidden sm:block" />
                   <span className="italic font-serif font-light text-transparent bg-clip-text bg-gradient-to-r from-[#26352B] via-[#425245] to-[#8E6C3C]">
-                    Elevated to Royalty.
+                    A Beautiful Experience.
                   </span>
                 </h1>
               </div>
 
               <p className="text-[#50554A] text-sm sm:text-base lg:text-lg max-w-xl font-light leading-relaxed mx-auto lg:mx-0">
-                Century-old Awadhi earthenware handis simmered over sal wood embers, 400°C clay tandoors, and whisper-thin wok hei — united under an uncompromising 100% Shuddh Shakahari &amp; Jain decree.
+                Welcome to Rasoraa, your destination for delicious vegetarian dining in the heart of White Town, Puducherry. Discover Indian favourites and multi-cuisine choices, served with care and warm hospitality.
               </p>
 
               {/* Action Buttons */}
@@ -433,7 +431,7 @@ export const RasoraaExperience: React.FC = () => {
                   href="#menu"
                   className="px-6 sm:px-8 py-3.5 sm:py-4 rounded-full border border-black/20 hover:border-[#8E6C3C] text-[#41483D] hover:text-[#26352B] font-light text-xs tracking-[0.16em] uppercase transition-all duration-300 hover:bg-black/[0.04] inline-flex items-center gap-2"
                 >
-                  <span>Explore The Carte</span>
+                  <span>Explore the Menu</span>
                   <ArrowUpRight size={14} className="text-[#41483D]" />
                 </a>
               </div>
@@ -441,21 +439,21 @@ export const RasoraaExperience: React.FC = () => {
               {/* Quiet Architectural Trust Metrics */}
               <div className="pt-6 sm:pt-8 border-t border-black/[0.12] grid grid-cols-3 gap-2 sm:gap-6 text-center sm:text-left">
                 <div>
-                  <span className="block font-serif text-xl sm:text-2xl text-[#26352B] font-light">100%</span>
+                  <span className="block font-serif text-xl sm:text-2xl text-[#26352B] font-light">Veg</span>
                   <span className="text-[9.5px] sm:text-[11px] font-sans uppercase tracking-[0.12em] sm:tracking-[0.2em] text-[#2E8B4E] block font-medium">
-                    Pure Shakahari
+                    Vegetarian Dining
                   </span>
                 </div>
                 <div>
-                  <span className="block font-serif text-xl sm:text-2xl text-[#26352B] font-light">Strict</span>
+                  <span className="block font-serif text-xl sm:text-2xl text-[#26352B] font-light">Ask</span>
                   <span className="text-[9.5px] sm:text-[11px] font-sans uppercase tracking-[0.12em] sm:tracking-[0.2em] text-[#72592F] block">
-                    Jain Certified
+                    Jain Options
                   </span>
                 </div>
                 <div>
-                  <span className="block font-serif text-xl sm:text-2xl text-[#26352B] font-light truncate">Heritage</span>
+                  <span className="block font-serif text-xl sm:text-2xl text-[#26352B] font-light truncate">White Town</span>
                   <span className="text-[9.5px] sm:text-[11px] font-sans uppercase tracking-[0.12em] sm:tracking-[0.2em] text-[#596052] block truncate">
-                    Pondicherry
+                    Puducherry
                   </span>
                 </div>
               </div>
@@ -519,21 +517,21 @@ export const RasoraaExperience: React.FC = () => {
               </span>
 
               <h2 className="font-serif text-2xl sm:text-3.5xl lg:text-[38px] font-light text-[#26352B] leading-[1.18] tracking-tight">
-                Purity Decreed by Lineage.{' '}
+                More Than Food.{' '}
                 <br />
-                <span className="italic text-[#1B512D]">Mastery Forged in Fire.</span>
+                <span className="italic text-[#1B512D]">It’s an Experience.</span>
               </h2>
 
               <p className="font-serif italic text-[14.5px] sm:text-base text-[#C5A880] font-light border-l border-[#C5A880]/40 pl-4 sm:pl-5 leading-relaxed">
-                “Food is sacred. In our kitchens, every handi is prepared with care over sal wood embers, using pure Gir cow bilona ghee.”
+                “Good food brings people together.”
               </p>
 
               <div className="space-y-3 text-[#FAF8F5] font-light leading-relaxed text-[13px] sm:text-sm">
                 <p>
-                  Founded with an uncompromising vow to sacred pure vegetarian gastronomy, RASORAA reclaims centuries of culinary wisdom from the royal courts of Awadh, the clay pits of the Northwest Frontier, and the wok masters of the Silk Road.
+                  At Rasoraa, we believe good food brings people together. Our idea is simple: create a welcoming place where guests can enjoy a wide choice of vegetarian food, discover different flavours and make everyday dining feel special.
                 </p>
                 <p className="text-[#E3DECA]">
-                  We maintain strictly independent preparation stations, dedicated pure-veg ustads, and bespoke Jain protocols that exclude onion, garlic, or root tubers upon royal request.
+                  Our menu brings together the comfort of Indian cuisine and the excitement of multi-cuisine dining. We aim to serve every guest with care, whether they visit for a meal, a casual catch-up or a celebration with loved ones.
                 </p>
               </div>
 
@@ -541,19 +539,19 @@ export const RasoraaExperience: React.FC = () => {
               <div className="grid grid-cols-2 gap-4 sm:gap-5 pt-3 border-t border-[#26352B]/15">
                 <div>
                   <span className="text-[#26352B] block font-serif text-[15px] sm:text-base font-medium">100% Shuddh</span>
-                  <span className="text-[11px] sm:text-xs text-[#465347] font-light leading-snug block mt-0.5">Zero animal derivatives, enzymes, or compromises</span>
+                  <span className="text-[11px] sm:text-xs text-[#465347] font-light leading-snug block mt-0.5">A varied vegetarian dining experience</span>
                 </div>
                 <div>
-                  <span className="text-[#26352B] block font-serif text-[15px] sm:text-base font-medium">Strict Jain Hearth</span>
-                  <span className="text-[11px] sm:text-xs text-[#465347] font-light leading-snug block mt-0.5">Dedicated root-free stations &amp; pure brass cookware</span>
+                  <span className="text-[#26352B] block font-serif text-[15px] sm:text-base font-medium">Jain Selections</span>
+                  <span className="text-[11px] sm:text-xs text-[#465347] font-light leading-snug block mt-0.5">Ask about Jain options; confirm ingredients and preparation with our team</span>
                 </div>
                 <div>
-                  <span className="text-[#26352B] block font-serif text-[15px] sm:text-base font-medium">16-Hour Dum</span>
-                  <span className="text-[11px] sm:text-xs text-[#465347] font-light leading-snug block mt-0.5">Earthen clay handis sealed under smoldering sal wood</span>
+                  <span className="text-[#26352B] block font-serif text-[15px] sm:text-base font-medium">Careful Preparation</span>
+                  <span className="text-[11px] sm:text-xs text-[#465347] font-light leading-snug block mt-0.5">Prepared with attention to taste, freshness and presentation</span>
                 </div>
                 <div>
-                  <span className="text-[#26352B] block font-serif text-[15px] sm:text-base font-medium">A2 Gir Cow Butter</span>
-                  <span className="text-[11px] sm:text-xs text-[#465347] font-light leading-snug block mt-0.5">Hand-churned bilona ghee from indigenous Vedic cows</span>
+                  <span className="text-[#26352B] block font-serif text-[15px] sm:text-base font-medium">Friendly Hospitality</span>
+                  <span className="text-[11px] sm:text-xs text-[#465347] font-light leading-snug block mt-0.5">A comfortable place for family and friends</span>
                 </div>
               </div>
             </div>
@@ -576,22 +574,22 @@ export const RasoraaExperience: React.FC = () => {
           <div className="text-center max-w-3xl mx-auto mb-12 space-y-4">
             <span className="text-[#75572B] text-xs font-sans tracking-[0.28em] uppercase inline-flex items-center gap-2 font-medium">
               <BookOpen size={14} className="text-[#75572B]" />
-              <span>02 / The Imperial Folio</span>
+              <span>02 / Explore the Menu</span>
             </span>
             <h2 className="font-serif text-4xl sm:text-6xl font-light text-white tracking-tight">
               Interactive Restaurant Book
             </h2>
             <p className="text-[#E3DECA] text-sm sm:text-base font-light leading-relaxed">
-              Experience our official 6-page dining carte as an authentic royal folio. Turn pages, browse chapters, or inspect every freshly prepared delicacy.
+              Browse Rasoraa’s multi-cuisine vegetarian menu. Confirm current item details, prices, Jain suitability and availability with the restaurant.
             </p>
 
             {/* Chef's Fresh Preparation Pledge from Official Menu */}
             <div className="pledge-card max-w-2xl mx-auto p-4 sm:p-5 rounded-2xl bg-[#4A4D3D] border border-[#EDE8D4]/30 text-xs text-[#FAF8F5] font-light leading-relaxed text-center shadow-xl">
               <span className="font-serif italic text-base text-[#EDE8D4] block pb-1">
-                “Fresh • Elegant • Authentic Dining Experience”
+                “Authentic flavours. Freshly prepared. Made for sharing.”
               </span>
               <p className="text-[#E3DECA]">
-                All dishes are freshly prepared upon order. We kindly request 20–25 minutes for preparation to ensure every plate meets our highest standards of freshness and flavor.
+                Final dish names, descriptions, prices, Jain suitability and availability are subject to confirmation by Rasoraa.
               </p>
             </div>
           </div>
@@ -626,7 +624,7 @@ export const RasoraaExperience: React.FC = () => {
               The Alchemy of Living Fire
             </h2>
             <p className="text-[#465347] text-sm sm:text-base font-light leading-relaxed">
-              A photographic study of smoldering sal wood coals, hand-hammered brass handis, and the pure quietude of our dining salons.
+              Take a closer look at Rasoraa’s dishes and welcoming atmosphere. Real restaurant photographs are being gathered.
             </p>
           </div>
 
@@ -650,7 +648,7 @@ export const RasoraaExperience: React.FC = () => {
                     category: item.category as any,
                     price: item.priceRupees ?? found?.price ?? 495,
                     description: item.subtitle,
-                    origin: 'Heritage Town, Pondicherry',
+                    origin: 'Heritage Town, Puducherry',
                     isJain: Boolean(item.isJain),
                     isSignature: Boolean(item.isSignature),
                     image: item.image,
@@ -672,7 +670,7 @@ export const RasoraaExperience: React.FC = () => {
               Reserve Your Table
             </h2>
             <p className="text-[#E3DECA] text-xs sm:text-sm font-light leading-relaxed">
-              Tables are released thirty days in advance. Dedicated Jain root-free stations prepared upon request.
+              Planning a visit? We’d love to welcome you. Share your preferred date, time and number of guests so our team can assist.
             </p>
           </div>
 
@@ -715,19 +713,19 @@ export const RasoraaExperience: React.FC = () => {
                 <div className="mt-4 grid grid-cols-2 gap-3 border-t border-[#e0d4b8] pt-4 text-[11px]">
                   <div className="rounded-xl border border-[#d5c7a6] bg-[#e9dfc7] p-3">
                     <span className="block text-[#596258]">Lunch Hours</span>
-                    <strong className="mt-1 block text-[#26352b]">12:00 PM – 3:30 PM</strong>
+                    <strong className="mt-1 block text-[#26352b]">To be confirmed</strong>
                   </div>
                   <div className="rounded-xl border border-[#d5c7a6] bg-[#e9dfc7] p-3">
                     <span className="block text-[#596258]">Dinner Hours</span>
-                    <strong className="mt-1 block text-[#26352b]">6:00 PM – 11:30 PM</strong>
+                    <strong className="mt-1 block text-[#26352b]">To be confirmed</strong>
                   </div>
                 </div>
               </div>
 
               <div className="flex items-center justify-between gap-4 rounded-xl border border-[#25D366]/40 bg-[#f3ecd9] p-4">
                 <div>
-                  <span className="block text-xs font-medium uppercase tracking-wider text-[#087c5b]">Direct VIP Concierge</span>
-                  <span className="text-[11px] text-[#465347]">Reservation requests &amp; special Jain dietary inquiries</span>
+                  <span className="block text-xs font-medium uppercase tracking-wider text-[#087c5b]">Reservations & Enquiries</span>
+                  <span className="text-[11px] text-[#465347]">Table reservations and menu enquiries</span>
                 </div>
                 <a href="https://wa.me/919484594845" target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#25D366] px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-black transition-colors hover:bg-[#1EBE5D]">
                   <MessageCircle size={13} /> Chat
@@ -747,18 +745,17 @@ export const RasoraaExperience: React.FC = () => {
                       <Sparkles size={24} />
                     </div>
                     <h3 className="font-serif text-2xl text-white font-light">
-                      {bookedTableCode ? `Table ${bookedTableCode} is Booked!` : 'Table Booked!'}
+                      Reservation Enquiry Received
                     </h3>
                     <p className="text-[#E3DECA] text-xs sm:text-sm max-w-md mx-auto font-light leading-relaxed">
-                      Honored Patron <strong className="text-white">{guestName}</strong>, {bookedTableCode ? <><strong className="text-white">Table {bookedTableCode}</strong> is booked</> : 'your sanctuary table is booked'} for <strong className="text-white">{guestCount} Guests</strong> on <strong className="text-white">{formatSelectedDateHuman(selectedDate)} ({selectedTime})</strong>.
+                      Thank you, <strong className="text-white">{guestName}</strong>. We received your reservation enquiry for <strong className="text-white">{guestCount} guests</strong> on <strong className="text-white">{formatSelectedDateHuman(selectedDate)} ({selectedTime})</strong>. The Rasoraa team will confirm your reservation.
                     </p>
                     <div className="text-xs font-mono text-[#C5A880]">
-                      Reservation received for {guestPhone}. Our restaurant team will welcome you.
+                      Enquiry contact: {guestPhone}. Your reservation is confirmed only after the Rasoraa team confirms availability.
                     </div>
                     <button
                       onClick={() => {
                         setIsBookingSuccess(false);
-                        setBookedTableCode('');
                         setGuestName('');
                         setGuestPhone('');
                       }}
@@ -990,10 +987,10 @@ export const RasoraaExperience: React.FC = () => {
                         </div>
                         <div className="text-left">
                           <span className="block text-[11px] font-sans font-medium text-[#26352B] tracking-wider uppercase">
-                            Strict Jain Preparation (Root-Free)
+                            Ask About Jain Options
                           </span>
                           <span className="text-[10px] text-[#465347] font-light">
-                            Dedicated root-free station without onion, garlic, or underground tubers.
+                            Please confirm ingredients and preparation requirements with our team.
                           </span>
                         </div>
                       </label>
@@ -1034,7 +1031,7 @@ export const RasoraaExperience: React.FC = () => {
                       type="submit"
                       className="w-full py-3 sm:py-3.5 rounded-full border border-[#EDE8D4] bg-gradient-to-r from-[#3E4132] via-[#313428] to-[#3E4132] hover:from-[#4A4D3D] hover:to-[#3E4132] text-[#FAF8F5] font-medium text-xs tracking-[0.2em] uppercase transition-all duration-500 shadow-2xl hover:shadow-[0_0_30px_rgba(237,232,212,0.25)]"
                     >
-                      Confirm Sanctuary Reservation
+                      Send Reservation Enquiry
                     </button>
                   </form>
                 )}
@@ -1061,14 +1058,14 @@ export const RasoraaExperience: React.FC = () => {
                 </span>
               </div>
               <p className="font-serif italic text-base text-[#C5A880] font-light">
-                “Food is sacred. In our kitchens, every handi is prepared with care over sal wood embers, using pure Gir cow bilona ghee.”
+                “Good food brings people together.”
               </p>
               <p className="text-xs font-light leading-relaxed max-w-sm text-[#E3DECA]">
-                A 100% Shuddh Shakahari &amp; Jain royal fine-dining sanctuary honoring the sacred traditions of earthenware clay handis, living charcoal embers, and artisanal precision.
+                A welcoming destination for vegetarian dining in White Town, Puducherry. A varied menu, freshly prepared food and warm hospitality.
               </p>
               <div className="flex items-center gap-2 text-xs font-sans text-[#EDE8D4]">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#EDE8D4]" />
-                <span>Certified Vedic Vegetarian &amp; Jain Hearth</span>
+                <span>Authentic Multi Cuisine Veg Restaurant</span>
               </div>
 
               {/* Verified Social Channels */}
@@ -1106,11 +1103,11 @@ export const RasoraaExperience: React.FC = () => {
             {/* Sanctuaries & Address */}
             <div className="lg:col-span-4 space-y-3 text-left">
               <h4 className="font-sans text-xs text-white uppercase tracking-[0.22em]">
-                Flagship Heritage Address
+                Visit Rasoraa
               </h4>
               <p className="text-xs font-light text-neutral-300 leading-relaxed">
-                39, Ambalathadayar Madam Street,<br />
-                Heritage Town, Pondicherry — 605 001
+                No. 39, Rue Ambalathadayar Madam Street,<br />
+                White Town, Puducherry — 605001, India
               </p>
               <div className="pt-2 text-xs font-light text-neutral-400">
                 <span className="text-[#C5A880] block font-serif text-sm">Rajan R</span>
@@ -1129,7 +1126,7 @@ export const RasoraaExperience: React.FC = () => {
                 Concierge &amp; Reservations
               </h4>
               <ul className="space-y-2 text-xs font-light text-neutral-400">
-                <li>Daily: 11:30 AM – 11:30 PM</li>
+                <li>Business hours: To be confirmed</li>
                 <li>
                   <a href="tel:+919484594845" className="text-[#C5A880] hover:underline font-mono">
                     +91 94845 94845
@@ -1155,7 +1152,7 @@ export const RasoraaExperience: React.FC = () => {
           </div>
 
           <div className="pt-8 flex flex-wrap items-center justify-between gap-4 text-[11px] font-sans text-neutral-500">
-            <span>© {new Date().getFullYear()} RASORAA Imperial Dining. All Rights Reserved.</span>
+            <span>© {new Date().getFullYear()} RASORAA — A World of Taste. All rights reserved.</span>
             <div className="flex items-center space-x-6">
               <a href="#about" className="hover:text-neutral-400 transition-colors">
                 Privacy Policy
@@ -1223,7 +1220,7 @@ export const RasoraaExperience: React.FC = () => {
                 <div className="pt-4 flex items-center justify-between">
                   <div className="flex items-center gap-2 text-xs font-sans text-[#2E8B4E]">
                     <span className="w-2 h-2 rounded-full bg-[#2E8B4E]" />
-                    <span>{previewDish.isJain ? '100% Shuddh & Jain Available' : '100% Shuddh Shakahari'}</span>
+                    <span>{previewDish.isJain ? 'Vegetarian; ask us to confirm Jain options' : 'Vegetarian menu item'}</span>
                   </div>
                   <a
                     href="#reserve"

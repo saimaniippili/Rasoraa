@@ -90,7 +90,7 @@ export const Navbar: React.FC = () => {
               </div>
               <span className="ml-2 sm:ml-3 flex flex-col leading-tight">
                 <span className="font-serif text-base sm:text-xl tracking-[0.14em] sm:tracking-[0.16em] text-[#26352B]">{RESTAURANT_CONFIG.brand.name}</span>
-                <span className="mt-0.5 sm:mt-1 text-[7px] sm:text-[8px] font-semibold uppercase tracking-[0.12em] sm:tracking-[0.18em] text-[#8E6C3C]">Pure Veg &amp; Jain Cuisine</span>
+                <span className="mt-0.5 sm:mt-1 text-[7px] sm:text-[8px] font-semibold uppercase tracking-[0.12em] sm:tracking-[0.18em] text-[#8E6C3C]">Authentic Multi Cuisine Veg Restaurant</span>
               </span>
             </Link>
 
@@ -219,7 +219,7 @@ export const Navbar: React.FC = () => {
                   </span>
                   <span className="font-bold text-[#C5A880]">100% Pure Indian Vegetarian</span>
                 </span>
-                <span className="text-[#6b7064] font-medium">Est. 2018</span>
+                <span className="text-[#6b7064] font-medium">Puducherry</span>
               </div>
 
               {navLinks.map((link) => {

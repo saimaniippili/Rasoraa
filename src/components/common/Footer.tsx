@@ -83,7 +83,7 @@ export const Footer: React.FC = () => {
               </li>
               <li>
                 <Link to="/menu" className="hover:text-white transition-colors">
-                  Royal Menu
+                  Menu
                 </Link>
               </li>
               <li>
@@ -107,27 +107,27 @@ export const Footer: React.FC = () => {
           {/* Locations & Concierge (3 cols) */}
           <div className="lg:col-span-3 space-y-4">
             <h4 className="text-xs uppercase font-sans tracking-widest text-emerald-400 font-bold">
-              Haveli Locations
+              Location & Contact
             </h4>
             <div className="space-y-4 text-sm font-sans text-slate-300">
               <div className="flex items-start space-x-2.5">
                 <MapPin className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                 <div>
-                  <strong className="text-white block font-bold">Downtown Royal Palace</strong>
-                  <span className="text-slate-400 text-xs">142 Botanica Blvd, Central Plaza</span>
+                  <strong className="text-white block font-bold">RASORAA</strong>
+                  <span className="text-slate-400 text-xs">No. 39, Rue Ambalathadayar Madam Street, White Town, Puducherry — 605001</span>
                 </div>
               </div>
               <div className="flex items-start space-x-2.5">
                 <MapPin className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
                 <div>
-                  <strong className="text-white block font-bold">The Waterfront Haveli</strong>
-                  <span className="text-slate-400 text-xs">88 Marina Promenade, Pier 7</span>
+                  <strong className="text-white block font-bold">Additional Locations</strong>
+                  <span className="text-slate-400 text-xs">To be confirmed</span>
                 </div>
               </div>
               <div className="flex items-center space-x-2.5 pt-1">
                 <Phone className="w-4 h-4 text-emerald-400 shrink-0" />
-                <a href="tel:+15552348901" className="text-slate-300 hover:text-white transition-colors">
-                  +1 (555) 234-8901
+                <a href="tel:+919484594845" className="text-slate-300 hover:text-white transition-colors">
+                  +91 94845 94845
                 </a>
               </div>
               <div className="flex items-center space-x-2.5">
@@ -140,10 +140,10 @@ export const Footer: React.FC = () => {
           {/* Newsletter & Imperial Gazette (3 cols) */}
           <div className="lg:col-span-3 space-y-4">
             <h4 className="text-xs uppercase font-sans tracking-widest text-emerald-400 font-bold">
-              The Royal Gazette
+              Rasoraa Updates
             </h4>
             <p className="text-xs sm:text-sm text-slate-300 font-sans leading-relaxed">
-              Receive invitations to seasonal degustations, new haveli openings, and festive banquet menus.
+              Get updates about Rasoraa, its menu and current offers.
             </p>
 
             <form onSubmit={handleSubscribe} className="space-y-2.5">
