@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { createHash, randomBytes } from 'node:crypto';
 import { OrderChannel, OrderPaymentMethod, OrderStatus, PaymentStatus, Prisma, UserRole } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { EmailService } from '../notifications/email.service.js';
 import { CreateOrderDto } from './create-order.dto.js';
 import { calculateGstBreakup, DEFAULT_TAX_RULES, formatInvoiceNumber } from './billing.utils.js';
 
@@ -11,6 +12,7 @@ export class OrdersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
+    private readonly emailService: EmailService,
   ) {}
 
   async create(dto: CreateOrderDto, idempotencyKey?: string, userId?: string) {
@@ -231,9 +233,47 @@ export class OrdersService {
       await this.issueInvoiceInTx(transaction, order.id, normalizedMethod, PaymentStatus.PAID);
       return transaction.order.findUniqueOrThrow({
         where: { id: order.id },
-        include: { items: true, table: true, payments: true, invoice: true },
+        include: { items: true, table: true, payments: true, invoice: true, user: { select: { email: true } } },
       });
+    }).then((paidOrder) => {
+      void this.trySendReceiptEmail(paidOrder, normalizedMethod);
+      return paidOrder;
     });
+  }
+
+  private async trySendReceiptEmail(
+    order: {
+      orderNumber: string;
+      customerName: string;
+      customerEmail?: string | null;
+      subtotalPaise: number;
+      cgstPaise: number;
+      sgstPaise: number;
+      totalPaise: number;
+      table?: { code: string } | null;
+      user?: { email?: string | null } | null;
+      invoice?: { invoiceNumber: string } | null;
+      items: { itemName: string; quantity: number; lineTotalPaise: number }[];
+    },
+    paymentMethod: string,
+  ) {
+    const recipient = order.customerEmail?.trim() || order.user?.email?.trim();
+    if (!recipient) return;
+    await this.emailService
+      .sendThankYouAndReceipt({
+        toEmail: recipient,
+        customerName: order.customerName,
+        orderNumber: order.orderNumber,
+        invoiceNumber: order.invoice?.invoiceNumber,
+        tableCode: order.table?.code,
+        subtotalPaise: order.subtotalPaise,
+        cgstPaise: order.cgstPaise,
+        sgstPaise: order.sgstPaise,
+        totalPaise: order.totalPaise,
+        paymentMethod,
+        items: order.items,
+      })
+      .catch(() => undefined);
   }
 
   async getOrderStatus(orderId: string) {
@@ -410,7 +450,15 @@ export class OrdersService {
       await this.issueInvoiceInTx(transaction, orderId, 'PHONEPE', PaymentStatus.PAID);
     });
 
-    return this.getOrderStatus(orderId);
+    const completed = await this.getOrderStatus(orderId);
+    const fullOrder = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      include: { items: true, table: true, invoice: true, user: { select: { email: true } } },
+    });
+    if (fullOrder) {
+      void this.trySendReceiptEmail(fullOrder, 'PHONEPE');
+    }
+    return completed;
   }
 
   async handlePhonePeCallback(base64Response?: string) {

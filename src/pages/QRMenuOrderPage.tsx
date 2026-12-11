@@ -152,6 +152,7 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
   const [cart, setCart] = useState<CartLine[]>([]);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
   const [cartOpen, setCartOpen] = useState(false);
   const [notice, setNotice] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -307,6 +308,7 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
           paymentMethod: 'AT_RESTAURANT',
           customerName: name.trim(),
           customerPhone: phone.trim(),
+          ...(email.trim() ? { customerEmail: email.trim() } : {}),
           tableCode: table,
           items: cart.map(({ id, quantity }) => ({ menuItemId: id, quantity })),
         }),
@@ -802,6 +804,17 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
                   onChange={(e) => setPhone(e.target.value)}
                   className="mt-1.5 w-full rounded-xl border border-[#d9cba9] bg-white px-3 py-3 text-sm"
                   placeholder="+91"
+                />
+              </label>
+
+              <label className="block text-xs font-semibold">
+                Email for Thank-You &amp; Receipt (optional)
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="mt-1.5 w-full rounded-xl border border-[#d9cba9] bg-white px-3 py-3 text-sm"
+                  placeholder="guest@example.com"
                 />
               </label>
 
