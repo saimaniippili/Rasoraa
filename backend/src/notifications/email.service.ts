@@ -32,9 +32,9 @@ export class EmailService {
 
   getMailboxes() {
     return {
-      otpFrom: this.config.get<string>('OTP_FROM_EMAIL', 'otp@rasoraa.com').trim(),
-      receiptFrom: this.config.get<string>('RECEIPT_FROM_EMAIL', 'receipts@rasoraa.com').trim(),
-      supportReplyTo: this.config.get<string>('SUPPORT_EMAIL', 'hello@rasoraa.com').trim(),
+      otpFrom: this.config.get<string>('OTP_FROM_EMAIL', 'Admin@rasoraa.com').trim(),
+      receiptFrom: this.config.get<string>('RECEIPT_FROM_EMAIL', 'Reservations@rasoraa.com').trim(),
+      supportReplyTo: this.config.get<string>('SUPPORT_EMAIL', 'Rajan@rasoraa.com').trim(),
     };
   }
 
