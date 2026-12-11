@@ -155,6 +155,7 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
   const [email, setEmail] = useState('');
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [previewItem, setPreviewItem] = useState<{ item: MenuItem; category: string } | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [notice, setNotice] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -433,9 +434,7 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
           {online ? 'Order online' : `Menu for Table ${table}`}
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-[#596052]">
-          {online
-            ? 'Choose dishes for delivery.'
-            : 'Add dishes to your cart and place your order directly to the kitchen. Pay easily with PhonePe after your meal.'}
+          Add dishes to your cart and place your order directly to the kitchen. Pay easily with PhonePe after your meal.
         </p>
 
         {/* Live Kitchen Order Tracker & Ready-for-Serving Notification */}
@@ -623,16 +622,23 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
                       key={item.id}
                       className={`flex items-center justify-between gap-3 py-3.5 ${unavailable ? 'opacity-65' : ''}`}
                     >
-                      <div className="flex min-w-0 items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setPreviewItem({ item, category: category.name })}
+                        className="flex min-w-0 flex-1 items-center gap-3 text-left focus:outline-none"
+                      >
                         {item.imageUrl && (
                           <img
                             src={item.imageUrl}
                             alt={item.name}
-                            className={`h-14 w-14 shrink-0 rounded-xl border border-[#ded2b7] object-cover ${unavailable ? 'grayscale' : ''}`}
+                            className={`h-16 w-16 shrink-0 rounded-xl border border-[#ded2b7] object-cover ${unavailable ? 'grayscale' : ''}`}
                           />
                         )}
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
+                            <span className="inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[3px] border border-[#174f31]">
+                              <span className="h-1.5 w-1.5 rounded-full bg-[#174f31]" />
+                            </span>
                             <h3 className="text-sm font-semibold leading-snug">{item.name}</h3>
                             {unavailable && (
                               <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold uppercase text-red-700">
@@ -641,13 +647,13 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
                             )}
                           </div>
                           {item.description && (
-                            <p className="mt-1 text-xs text-[#687060]">{item.description}</p>
+                            <p className="mt-1 line-clamp-2 text-xs text-[#687060]">{item.description}</p>
                           )}
                           <p className="mt-1 text-sm font-medium text-[#167451]">
                             {formatRupees(item.currentPricePaise)}
                           </p>
                         </div>
-                      </div>
+                      </button>
                       {unavailable ? (
                         <span className="shrink-0 rounded-full border border-neutral-300 bg-neutral-100 px-3 py-1.5 text-[10px] font-bold uppercase text-neutral-500">
                           Unavailable
@@ -1075,6 +1081,129 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
           </section>
         </div>
       )}
+
+      {/* Swiggy / Zomato-style Dish Preview Sheet */}
+      {previewItem && (() => {
+        const { item, category } = previewItem;
+        const previewQty = cart.find((line) => line.id === item.id)?.quantity ?? 0;
+        const previewUnavailable = item.isAvailable === false;
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center sm:p-4"
+            onClick={() => setPreviewItem(null)}
+          >
+            <section
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="dish-preview-title"
+              className="w-full max-w-md overflow-hidden rounded-t-3xl bg-[#f8f4e9] text-[#26352b] shadow-2xl sm:rounded-3xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="relative">
+                {item.imageUrl ? (
+                  <img
+                    src={item.imageUrl}
+                    alt={item.name}
+                    className={`h-56 w-full object-cover ${previewUnavailable ? 'grayscale' : ''}`}
+                  />
+                ) : (
+                  <div className="flex h-40 w-full flex-col items-center justify-center bg-gradient-to-br from-[#e7f2e8] to-[#e4d9bc]">
+                    <img src="/logo.png" alt="RASORAA" className="h-14 w-auto object-contain opacity-90" />
+                    <span className="mt-2 text-[10px] font-bold uppercase tracking-[0.2em] text-[#174f31]">
+                      100% Pure Veg &amp; Jain Kitchen
+                    </span>
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setPreviewItem(null)}
+                  aria-label="Close dish preview"
+                  className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-[#26352b] shadow-md hover:bg-white"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <div className="p-5 sm:p-6">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex h-4 w-4 items-center justify-center rounded-[3px] border border-[#174f31]">
+                    <span className="h-2 w-2 rounded-full bg-[#174f31]" />
+                  </span>
+                  <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#16836b]">
+                    {category}
+                  </span>
+                  {item.dietaryTags?.map((tag) => (
+                    <span
+                      key={tag}
+                      className="rounded-full bg-[#e7f2e8] px-2 py-0.5 text-[10px] font-bold uppercase text-[#174f31]"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                  {previewUnavailable && (
+                    <span className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold uppercase text-red-700">
+                      Out of Stock
+                    </span>
+                  )}
+                </div>
+
+                <h2 id="dish-preview-title" className="mt-2 font-serif text-2xl font-medium text-[#26352b]">
+                  {item.name}
+                </h2>
+                <p className="mt-1 text-lg font-bold text-[#174f31]">
+                  {formatRupees(item.currentPricePaise)}
+                </p>
+
+                <p className="mt-3 text-sm leading-relaxed text-[#596052]">
+                  {item.description ||
+                    'Freshly prepared upon order over living embers using 100% pure vegetarian ingredients.'}
+                </p>
+
+                <div className="mt-6 flex items-center justify-between gap-3 border-t border-[#e2d8c2] pt-4">
+                  {previewUnavailable ? (
+                    <span className="w-full rounded-xl bg-neutral-200 py-3 text-center text-xs font-bold uppercase text-neutral-600">
+                      Currently Unavailable
+                    </span>
+                  ) : previewQty === 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        changeQuantity(item, category, 1);
+                        setPreviewItem(null);
+                      }}
+                      className="w-full rounded-xl bg-[#174f31] py-3.5 text-sm font-bold text-white shadow-md hover:bg-[#143d22]"
+                    >
+                      Add Item · {formatRupees(item.currentPricePaise)}
+                    </button>
+                  ) : (
+                    <div className="flex w-full items-center justify-between rounded-xl bg-[#174f31] px-4 py-2.5 text-white">
+                      <button
+                        type="button"
+                        onClick={() => changeQuantity(item, category, -1)}
+                        className="p-1"
+                        aria-label={'Remove one ' + item.name}
+                      >
+                        <Minus size={18} />
+                      </button>
+                      <span className="text-sm font-bold">
+                        {previewQty} in Cart · {formatRupees(item.currentPricePaise * previewQty)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => changeQuantity(item, category, 1)}
+                        className="p-1"
+                        aria-label={'Add one ' + item.name}
+                      >
+                        <Plus size={18} />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </section>
+          </div>
+        );
+      })()}
 
       <OtpAuthModal
         open={authModalOpen}
