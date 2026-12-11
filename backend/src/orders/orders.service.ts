@@ -335,8 +335,8 @@ export class OrdersService {
       };
     }
 
-    const rawOrigin = this.config.get<string>('PUBLIC_WEB_URL', '') || this.config.get<string>('WEB_ORIGIN', 'https://rasoraa.vercel.app');
-    const safeWebOrigin = rawOrigin.startsWith('http') ? rawOrigin.split(',')[0].trim() : 'https://rasoraa.vercel.app';
+    const rawOrigin = this.config.get<string>('PUBLIC_WEB_URL', '') || this.config.get<string>('WEB_ORIGIN', 'https://rasoraa.com');
+    const safeWebOrigin = rawOrigin.startsWith('http') ? rawOrigin.split(',')[0].trim() : 'https://rasoraa.com';
     const apiOrigin = this.config.get<string>('PUBLIC_API_URL', 'https://rasoraa-api.onrender.com');
     const targetRedirect =
       redirectUrl ||
