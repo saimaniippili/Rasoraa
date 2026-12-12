@@ -15,6 +15,17 @@ export interface ReceiptEmailPayload {
   items: { itemName: string; quantity: number; lineTotalPaise: number }[];
 }
 
+export interface ReservationEmailPayload {
+  toEmail: string;
+  customerName: string;
+  date: string;
+  timeSlot: string;
+  guests: number;
+  tableCode?: string | null;
+  specialRequests?: string | null;
+  status: string;
+}
+
 function formatInr(paise: number): string {
   return new Intl.NumberFormat('en-IN', {
     style: 'currency',
@@ -172,6 +183,42 @@ export class EmailService {
       toEmail: payload.toEmail,
       replyTo: supportReplyTo,
       subject: `Thank You & Dining Receipt (${payload.invoiceNumber || payload.orderNumber}) — RASORAA`,
+      html,
+      text,
+    });
+  }
+
+  async sendReservationConfirmationEmail(payload: ReservationEmailPayload): Promise<boolean> {
+    const { receiptFrom, supportReplyTo } = this.getMailboxes();
+    const tableLine = payload.tableCode ? `Table ${payload.tableCode}` : 'Best available sanctuary table';
+    const html = `
+      <div style="font-family:Georgia,serif;max-width:580px;margin:0 auto;padding:28px;background:#f8f3e5;color:#26352b;border:1px solid #d5c7a6;border-radius:16px;">
+        <p style="font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:#1b512d;margin:0 0 8px;">RASORAA · HERITAGE TOWN, PONDICHERRY</p>
+        <h2 style="margin:0 0 8px;font-weight:500;">Your Table Reservation Request is Received, ${payload.customerName}</h2>
+        <p style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;">Thank you for choosing RASORAA. We have registered your dining reservation details below:</p>
+        <div style="margin:16px 0;padding:16px;background:#ffffff;border:1px solid #ded2b7;border-radius:12px;font-family:Arial,sans-serif;font-size:13px;line-height:1.8;">
+          <div><strong>Date:</strong> ${payload.date}</div>
+          <div><strong>Time:</strong> ${payload.timeSlot}</div>
+          <div><strong>Party Size:</strong> ${payload.guests} ${payload.guests === 1 ? 'Guest' : 'Guests'}</div>
+          <div><strong>Table:</strong> ${tableLine}</div>
+          <div><strong>Status:</strong> ${payload.status}</div>
+          ${payload.specialRequests ? `<div><strong>Notes:</strong> ${payload.specialRequests}</div>` : ''}
+        </div>
+        <p style="font-family:Arial,sans-serif;font-size:13px;line-height:1.6;color:#465347;">
+          <strong>Location:</strong> 39, Ambalathadayar Madam St, opposite YES BANK, Heritage Town, Puducherry, 605001<br/>
+          <strong>Phone:</strong> +91 94845 94845
+        </p>
+        <p style="font-family:Arial,sans-serif;font-size:12px;color:#596258;">Warm regards, Team RASORAA · For changes or enquiries, reply to <a href="mailto:${supportReplyTo}" style="color:#1b512d;">${supportReplyTo}</a>.</p>
+      </div>
+    `;
+    const text = `RASORAA Table Reservation: ${payload.customerName}, we received your reservation for ${payload.guests} guest(s) on ${payload.date} at ${payload.timeSlot} (${tableLine}). Status: ${payload.status}. Address: 39, Ambalathadayar Madam St, Heritage Town, Puducherry 605001. Enquiries: ${supportReplyTo}`;
+
+    return this.sendViaProvider({
+      fromEmail: receiptFrom,
+      fromName: 'RASORAA Reservations',
+      toEmail: payload.toEmail,
+      replyTo: supportReplyTo,
+      subject: `Table Reservation (${payload.date} · ${payload.timeSlot}) — RASORAA`,
       html,
       text,
     });

@@ -1,5 +1,6 @@
-﻿import { ConflictException, Injectable } from '@nestjs/common';
+﻿import { ConflictException, Injectable, Logger } from '@nestjs/common';
 import { Prisma, ReservationStatus } from '@prisma/client';
+import { EmailService } from '../notifications/email.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateReservationDto } from './create-reservation.dto.js';
 
@@ -28,7 +29,12 @@ function getReservationDateTime(dateValue: string, timeSlot: string) {
 
 @Injectable()
 export class ReservationsService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(ReservationsService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly emailService: EmailService,
+  ) {}
 
   private async getTablesWithStatus(
     database: Prisma.TransactionClient | PrismaService,
@@ -90,7 +96,16 @@ export class ReservationsService {
 
   async create(dto: CreateReservationDto, userId?: string) {
     const { date, startsAt, dateKey } = getReservationDateTime(dto.date, dto.timeSlot);
-    return this.prisma.$transaction(async (transaction) => {
+    let recipientEmail = dto.customerEmail?.trim() || undefined;
+    if (!recipientEmail && userId) {
+      const user = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { email: true },
+      });
+      recipientEmail = user?.email?.trim() || undefined;
+    }
+
+    const reservation = await this.prisma.$transaction(async (transaction) => {
       await transaction.$executeRawUnsafe('SELECT pg_advisory_xact_lock(hashtext($1))', dateKey);
       const table = await this.findAvailableTable(transaction, startsAt, dto.guests, dto.tableCode);
       if (!table) {
@@ -102,7 +117,7 @@ export class ReservationsService {
           userId,
           customerName: dto.customerName.trim(),
           customerPhone: dto.customerPhone.trim(),
-          customerEmail: dto.customerEmail?.trim(),
+          customerEmail: recipientEmail,
           date,
           startsAt,
           timeSlot: dto.timeSlot.trim(),
@@ -114,6 +129,25 @@ export class ReservationsService {
         include: { table: { select: { code: true, displayName: true } } },
       });
     });
+
+    if (recipientEmail) {
+      this.emailService
+        .sendReservationConfirmationEmail({
+          toEmail: recipientEmail,
+          customerName: reservation.customerName,
+          date: dateKey,
+          timeSlot: reservation.timeSlot,
+          guests: reservation.guests,
+          tableCode: reservation.table?.code,
+          specialRequests: reservation.specialRequests,
+          status: reservation.status,
+        })
+        .catch((err) => {
+          this.logger.warn(`Failed to send reservation confirmation email: ${err instanceof Error ? err.message : String(err)}`);
+        });
+    }
+
+    return reservation;
   }
 }
 
