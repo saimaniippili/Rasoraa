@@ -30,6 +30,26 @@ export class MenuService {
             isAvailable: true,
             dietaryTags: true,
             imageUrl: true,
+            optionGroups: {
+              orderBy: { sortOrder: 'asc' },
+              select: {
+                id: true,
+                name: true,
+                isRequired: true,
+                minSelect: true,
+                maxSelect: true,
+                options: {
+                  where: { isAvailable: true },
+                  orderBy: { sortOrder: 'asc' },
+                  select: {
+                    id: true,
+                    name: true,
+                    priceDeltaPaise: true,
+                    isDefault: true,
+                  },
+                },
+              },
+            },
           },
         },
       },

@@ -13,6 +13,8 @@ const ReservationsPage = lazy(() => import('./pages/ReservationsPage').then((m) 
 const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
 const QRMenuOrderPage = lazy(() => import('./pages/QRMenuOrderPage').then((m) => ({ default: m.QRMenuOrderPage })));
+const OnlineOrderPage = lazy(() => import('./features/online-ordering/OnlineOrderPage').then((m) => ({ default: m.OnlineOrderPage })));
+const RiderPwaPage = lazy(() => import('./features/online-ordering/RiderPwaPage').then((m) => ({ default: m.RiderPwaPage })));
 const TableQrCodesPage = lazy(() => import('./pages/TableQrCodesPage').then((m) => ({ default: m.TableQrCodesPage })));
 const StaffPage = lazy(() => import('./pages/StaffPage').then((m) => ({ default: m.StaffPage })));
 
@@ -41,7 +43,7 @@ export const App: React.FC = () => {
   const [showConstructionNotice, setShowConstructionNotice] = React.useState(
     () =>
       !isAdminSubdomain &&
-      !['/order', '/online-order', '/qr-codes', '/login', '/owner-portal'].includes(
+      !['/order', '/online-order', '/rider', '/qr-codes', '/login', '/owner-portal'].includes(
         window.location.pathname
       )
   );
@@ -68,7 +70,8 @@ export const App: React.FC = () => {
         {/* Editorial Home Experience with native bespoke header & footer */}
         <Route path="/" element={<HomePage />} />
         <Route path="/order" element={<QRMenuOrderPage />} />
-        <Route path="/online-order" element={<QRMenuOrderPage online />} />
+        <Route path="/online-order" element={<OnlineOrderPage />} />
+        <Route path="/rider" element={<RiderPwaPage />} />
         <Route path="/qr-codes" element={<TableQrCodesPage />} />
         <Route path="/owner-portal" element={<StaffPage />} />
 

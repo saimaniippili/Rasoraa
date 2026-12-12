@@ -5,18 +5,22 @@ import type { AuthenticatedRequest } from '../auth/jwt-auth.guard.js';
 import { Roles } from '../auth/roles.decorator.js';
 import { RolesGuard } from '../auth/roles.guard.js';
 import {
+  AssignRiderDto,
   CreateMenuCategoryDto,
   CreateMenuItemDto,
+  CreateRiderDto,
   CreateShowcaseCardDto,
   CreateTableDto,
   MoveDirectionDto,
   OrdersFilterDto,
   RefundOrderDto,
   ReservationsFilterDto,
+  UpdateDeliverySettingsDto,
   UpdateMenuAvailabilityDto,
   UpdateMenuItemDto,
   UpdateOrderStatusDto,
   UpdateReservationStatusDto,
+  UpdateRiderDto,
   UpdateSettingsDto,
   UpdateShowcaseCardDto,
   UpdateTableDto,
@@ -176,5 +180,44 @@ export class StaffController {
   @Post('orders/:id/refund')
   refundOrder(@Param('id') id: string, @Body() dto: RefundOrderDto) {
     return this.staff.refundOrder(id, dto?.reason);
+  }
+
+  @Get('delivery-settings')
+  deliverySettings() {
+    return this.staff.getDeliverySettings();
+  }
+
+  @Patch('delivery-settings')
+  updateDeliverySettings(@Body() dto: UpdateDeliverySettingsDto) {
+    return this.staff.updateDeliverySettings(dto);
+  }
+
+  @Get('riders')
+  riders() {
+    return this.staff.listRiders();
+  }
+
+  @Post('riders')
+  createRider(@Body() dto: CreateRiderDto) {
+    return this.staff.createRider(dto);
+  }
+
+  @Patch('riders/:id')
+  updateRider(@Param('id') id: string, @Body() dto: UpdateRiderDto) {
+    return this.staff.updateRider(id, dto);
+  }
+
+  @Post('orders/:id/assign-rider')
+  assignRider(
+    @Param('id') id: string,
+    @Body() dto: AssignRiderDto,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.staff.assignRider(id, dto, request.user!.userId);
+  }
+
+  @Get('delivery-analytics')
+  deliveryAnalytics() {
+    return this.staff.getDeliveryAnalytics();
   }
 }

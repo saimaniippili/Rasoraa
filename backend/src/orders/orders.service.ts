@@ -4,6 +4,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { OrderChannel, OrderPaymentMethod, OrderStatus, PaymentStatus, Prisma, UserRole } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { EmailService } from '../notifications/email.service.js';
+import { DeliveryService } from '../delivery/delivery.service.js';
 import { CreateOrderDto } from './create-order.dto.js';
 import { calculateGstBreakup, DEFAULT_TAX_RULES, formatInvoiceNumber } from './billing.utils.js';
 
@@ -13,33 +14,39 @@ export class OrdersService {
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
     private readonly emailService: EmailService,
+    private readonly deliveryService: DeliveryService,
   ) {}
 
   async create(dto: CreateOrderDto, idempotencyKey?: string, userId?: string) {
     if (idempotencyKey) {
       const existing = await this.prisma.order.findUnique({
         where: { idempotencyKey },
-        include: { items: true, delivery: true },
+        include: { items: true, delivery: true, deliveryAssignment: { include: { partner: true } } },
       });
       if (existing) return existing;
     }
 
-    const quantities = new Map<string, number>();
-    for (const line of dto.items) {
-      quantities.set(line.menuItemId, (quantities.get(line.menuItemId) ?? 0) + line.quantity);
-    }
+    const menuIds = [...new Set(dto.items.map((l) => l.menuItemId))];
     const menuItems = await this.prisma.menuItem.findMany({
-      where: { id: { in: [...quantities.keys()] }, isActive: true, isAvailable: true },
-      select: { id: true, name: true, currentPricePaise: true },
+      where: { id: { in: menuIds }, isActive: true, isAvailable: true },
+      include: {
+        optionGroups: {
+          include: {
+            options: { where: { isAvailable: true } },
+          },
+        },
+      },
     });
-    if (menuItems.length !== quantities.size) {
+    if (menuItems.length !== menuIds.length) {
       throw new BadRequestException('One or more dishes are unavailable. Refresh the menu and try again.');
     }
+    const menuById = new Map(menuItems.map((m) => [m.id, m]));
 
-    const paymentMethod = dto.paymentMethod ?? (dto.channel === OrderChannel.ONLINE_DELIVERY ? OrderPaymentMethod.ON_DELIVERY : OrderPaymentMethod.AT_RESTAURANT);
-    if (dto.channel === OrderChannel.ONLINE_DELIVERY && paymentMethod !== OrderPaymentMethod.ON_DELIVERY) {
-      throw new BadRequestException('Delivery checkout currently supports payment on delivery.');
-    }
+    const paymentMethod =
+      dto.paymentMethod ??
+      (dto.channel === OrderChannel.ONLINE_DELIVERY
+        ? OrderPaymentMethod.ON_DELIVERY
+        : OrderPaymentMethod.AT_RESTAURANT);
 
     let tableId: string | undefined;
     if (dto.channel === OrderChannel.DINE_IN_QR) {
@@ -48,32 +55,128 @@ export class OrdersService {
       tableId = table.id;
     }
 
-    const deliveryAddress: Prisma.InputJsonValue | undefined =
-      dto.channel === OrderChannel.ONLINE_DELIVERY && dto.deliveryAddress
-        ? {
-            recipient: dto.deliveryAddress.recipient,
-            phone: dto.deliveryAddress.phone,
-            line1: dto.deliveryAddress.line1,
-            ...(dto.deliveryAddress.line2 ? { line2: dto.deliveryAddress.line2 } : {}),
-            ...(dto.deliveryAddress.landmark ? { landmark: dto.deliveryAddress.landmark } : {}),
-            city: dto.deliveryAddress.city,
-            state: dto.deliveryAddress.state,
-            postalCode: dto.deliveryAddress.postalCode,
-          }
-        : undefined;
-    const orderLines = menuItems.map((item) => {
-      const quantity = quantities.get(item.id)!;
+    const orderLines = dto.items.map((line) => {
+      const item = menuById.get(line.menuItemId)!;
+      const optionById = new Map(
+        item.optionGroups.flatMap((g) => g.options.map((o) => [o.id, { ...o, groupName: g.name }])),
+      );
+      const selectedOptions = (line.selectedOptionIds ?? [])
+        .map((id) => optionById.get(id))
+        .filter((o): o is NonNullable<typeof o> => Boolean(o))
+        .map((o) => ({
+          id: o.id,
+          groupName: o.groupName,
+          name: o.name,
+          priceDeltaPaise: o.priceDeltaPaise,
+        }));
+      const optionsPaise = selectedOptions.reduce((sum, opt) => sum + opt.priceDeltaPaise, 0);
+      const unitWithOptions = item.currentPricePaise + optionsPaise;
       return {
         menuItemId: item.id,
         itemName: item.name,
-        quantity,
+        quantity: line.quantity,
         unitPricePaise: item.currentPricePaise,
-        lineTotalPaise: item.currentPricePaise * quantity,
+        optionsPaise,
+        lineTotalPaise: unitWithOptions * line.quantity,
+        selectedOptions: selectedOptions.length > 0 ? selectedOptions : undefined,
+        specialInstructions: line.specialInstructions?.trim() || undefined,
       };
     });
+
     const subtotalPaise = orderLines.reduce((sum, line) => sum + line.lineTotalPaise, 0);
     const settings = await this.getOrCreateSettings();
+
+    let resolvedAddressId: string | undefined;
+    let deliveryAddress: Prisma.InputJsonValue | undefined;
+    let packagingChargePaise = 0;
+    let deliveryFeePaise = 0;
+    let estimatedDeliveryAt: Date | undefined;
+
+    if (dto.channel === OrderChannel.ONLINE_DELIVERY) {
+      const deliverySettings = await this.deliveryService.getDeliverySettings();
+      if (!deliverySettings.onlineOrderingEnabled) {
+        throw new BadRequestException('Online delivery is currently paused by the restaurant.');
+      }
+      if (subtotalPaise < deliverySettings.minOrderPaise) {
+        throw new BadRequestException(
+          `Minimum order value for delivery is ₹${Math.ceil(deliverySettings.minOrderPaise / 100)}.`,
+        );
+      }
+
+      if (dto.addressId) {
+        if (!userId) throw new ForbiddenException('Sign in to use a saved delivery address.');
+        const saved = await this.prisma.userAddress.findUnique({ where: { id: dto.addressId } });
+        if (!saved) throw new NotFoundException('Saved address not found.');
+        if (saved.userId !== userId) throw new ForbiddenException('You do not have access to that address.');
+        const zone = this.deliveryService.evaluateZone(deliverySettings, {
+          latitude: saved.latitude,
+          longitude: saved.longitude,
+          postalCode: saved.postalCode,
+          subtotalPaise,
+        });
+        if (!zone.serviceable) {
+          throw new BadRequestException(zone.reason || 'Selected address is outside our delivery zone.');
+        }
+        resolvedAddressId = saved.id;
+        deliveryAddress = {
+          label: saved.label ?? 'HOME',
+          recipient: saved.recipient,
+          phone: saved.phone,
+          line1: saved.line1,
+          ...(saved.line2 ? { line2: saved.line2 } : {}),
+          ...(saved.landmark ? { landmark: saved.landmark } : {}),
+          city: saved.city,
+          state: saved.state,
+          postalCode: saved.postalCode,
+          ...(saved.latitude !== null ? { latitude: saved.latitude } : {}),
+          ...(saved.longitude !== null ? { longitude: saved.longitude } : {}),
+        };
+        packagingChargePaise = zone.packagingChargePaise;
+        deliveryFeePaise = zone.deliveryFeePaise;
+      } else if (dto.deliveryAddress) {
+        const zone = this.deliveryService.evaluateZone(deliverySettings, {
+          latitude: dto.deliveryAddress.latitude,
+          longitude: dto.deliveryAddress.longitude,
+          postalCode: dto.deliveryAddress.postalCode,
+          subtotalPaise,
+        });
+        if (!zone.serviceable) {
+          throw new BadRequestException(zone.reason || 'Delivery address is outside our 7 km zone.');
+        }
+        deliveryAddress = {
+          recipient: dto.deliveryAddress.recipient,
+          phone: dto.deliveryAddress.phone,
+          line1: dto.deliveryAddress.line1,
+          ...(dto.deliveryAddress.line2 ? { line2: dto.deliveryAddress.line2 } : {}),
+          ...(dto.deliveryAddress.landmark ? { landmark: dto.deliveryAddress.landmark } : {}),
+          city: dto.deliveryAddress.city,
+          state: dto.deliveryAddress.state,
+          postalCode: dto.deliveryAddress.postalCode,
+          ...(dto.deliveryAddress.latitude !== undefined ? { latitude: dto.deliveryAddress.latitude } : {}),
+          ...(dto.deliveryAddress.longitude !== undefined ? { longitude: dto.deliveryAddress.longitude } : {}),
+        };
+        packagingChargePaise = zone.packagingChargePaise;
+        deliveryFeePaise = zone.deliveryFeePaise;
+      } else {
+        throw new BadRequestException('Please select or enter a delivery address.');
+      }
+
+      if (paymentMethod === OrderPaymentMethod.ON_DELIVERY) {
+        if (!deliverySettings.codEnabled) {
+          throw new BadRequestException('Cash on Delivery is currently disabled. Please pay via PhonePe / UPI.');
+        }
+        if (subtotalPaise > deliverySettings.codMaxPaise) {
+          throw new BadRequestException(
+            `Cash on Delivery is available up to ₹${Math.floor(deliverySettings.codMaxPaise / 100)}. Please use PhonePe / UPI.`,
+          );
+        }
+      }
+
+      estimatedDeliveryAt = new Date(Date.now() + (deliverySettings.defaultPrepMinutes + 20) * 60_000);
+    }
+
     const billing = calculateGstBreakup(subtotalPaise, settings);
+    const finalTotalPaise = billing.totalPaise + packagingChargePaise + deliveryFeePaise;
     const orderNumber =
       'RSR-' + Date.now().toString(36).toUpperCase() + '-' + randomBytes(3).toString('hex').toUpperCase();
 
@@ -89,15 +192,22 @@ export class OrdersService {
           customerEmail: dto.customerEmail?.trim(),
           userId,
           tableId,
+          addressId: resolvedAddressId,
           deliveryAddress,
           subtotalPaise: billing.subtotalPaise,
+          packagingChargePaise,
+          deliveryFeePaise,
           discountPaise: billing.discountPaise,
-          serviceChargePaise: billing.serviceChargePaise,
+          serviceChargePaise: dto.channel === OrderChannel.ONLINE_DELIVERY ? 0 : billing.serviceChargePaise,
           gstRateBps: billing.gstRateBps,
           cgstPaise: billing.cgstPaise,
           sgstPaise: billing.sgstPaise,
           taxPaise: billing.taxPaise,
-          totalPaise: billing.totalPaise,
+          totalPaise:
+            dto.channel === OrderChannel.ONLINE_DELIVERY
+              ? subtotalPaise + packagingChargePaise + deliveryFeePaise + billing.taxPaise
+              : finalTotalPaise,
+          estimatedDeliveryAt,
           notes: dto.notes?.trim(),
           idempotencyKey,
           items: { create: orderLines },
@@ -107,11 +217,19 @@ export class OrdersService {
         data: { orderId: order.id, status: OrderStatus.CREATED, note: 'Order received' },
       });
       if (dto.channel === OrderChannel.ONLINE_DELIVERY) {
-        await transaction.delivery.create({ data: { orderId: order.id } });
+        await transaction.delivery.create({ data: { orderId: order.id, estimatedAt: estimatedDeliveryAt } });
+        await transaction.payment.create({
+          data: {
+            orderId: order.id,
+            provider: paymentMethod === OrderPaymentMethod.PHONEPE ? 'PHONEPE' : 'COD',
+            status: PaymentStatus.PENDING,
+            amountPaise: order.totalPaise,
+          },
+        });
       }
       return transaction.order.findUniqueOrThrow({
         where: { id: order.id },
-        include: { items: true, delivery: true },
+        include: { items: true, delivery: true, deliveryAssignment: { include: { partner: true } } },
       });
     });
   }
@@ -167,6 +285,7 @@ export class OrdersService {
         gstin: settings.gstin,
         customerName: order.customerName,
         customerPhone: order.customerPhone,
+        deliveryAddress: order.deliveryAddress ?? undefined,
         subtotalPaise: order.subtotalPaise,
         discountPaise: order.discountPaise,
         serviceChargePaise: order.serviceChargePaise,
@@ -282,6 +401,14 @@ export class OrdersService {
       include: {
         items: true,
         table: { select: { code: true, displayName: true } },
+        delivery: true,
+        deliveryAssignment: {
+          include: {
+            partner: {
+              select: { id: true, name: true, phone: true, vehicleType: true, vehicleNumber: true },
+            },
+          },
+        },
         statusHistory: { orderBy: { createdAt: 'asc' } },
         payments: { orderBy: { createdAt: 'desc' }, take: 5 },
         invoice: true,

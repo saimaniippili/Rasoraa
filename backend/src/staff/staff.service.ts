@@ -3,13 +3,17 @@ import { DeliveryStatus, MenuGroup, OrderStatus, PaymentStatus, ReservationStatu
 import { PrismaService } from '../prisma/prisma.service.js';
 import { DEFAULT_TAX_RULES, formatInvoiceNumber } from '../orders/billing.utils.js';
 import {
+  AssignRiderDto,
   CreateMenuCategoryDto,
   CreateMenuItemDto,
+  CreateRiderDto,
   CreateShowcaseCardDto,
   CreateTableDto,
+  UpdateDeliverySettingsDto,
   UpdateMenuItemDto,
   UpdateOrderStatusDto,
   UpdateReservationStatusDto,
+  UpdateRiderDto,
   UpdateSettingsDto,
   UpdateShowcaseCardDto,
   UpdateTableDto,
@@ -28,20 +32,46 @@ const allowedOrderTransitions: Record<OrderStatus, OrderStatus[]> = {
     OrderStatus.CONFIRMED,
     OrderStatus.PREPARING,
     OrderStatus.READY,
+    OrderStatus.PACKED,
     OrderStatus.COMPLETED,
+    OrderStatus.REJECTED,
     OrderStatus.CANCELLED,
   ],
-  [OrderStatus.CONFIRMED]: [OrderStatus.PREPARING, OrderStatus.READY, OrderStatus.COMPLETED, OrderStatus.CANCELLED],
+  [OrderStatus.CONFIRMED]: [
+    OrderStatus.PREPARING,
+    OrderStatus.READY,
+    OrderStatus.PACKED,
+    OrderStatus.COMPLETED,
+    OrderStatus.REJECTED,
+    OrderStatus.CANCELLED,
+  ],
   [OrderStatus.PREPARING]: [
     OrderStatus.READY,
+    OrderStatus.PACKED,
     OrderStatus.OUT_FOR_DELIVERY,
     OrderStatus.COMPLETED,
     OrderStatus.CANCELLED,
   ],
-  [OrderStatus.READY]: [OrderStatus.OUT_FOR_DELIVERY, OrderStatus.COMPLETED, OrderStatus.CANCELLED],
-  [OrderStatus.OUT_FOR_DELIVERY]: [OrderStatus.COMPLETED, OrderStatus.CANCELLED],
+  [OrderStatus.READY]: [
+    OrderStatus.PACKED,
+    OrderStatus.OUT_FOR_DELIVERY,
+    OrderStatus.COMPLETED,
+    OrderStatus.CANCELLED,
+  ],
+  [OrderStatus.PACKED]: [
+    OrderStatus.OUT_FOR_DELIVERY,
+    OrderStatus.COMPLETED,
+    OrderStatus.CANCELLED,
+  ],
+  [OrderStatus.OUT_FOR_DELIVERY]: [
+    OrderStatus.COMPLETED,
+    OrderStatus.DELIVERY_FAILED,
+    OrderStatus.CANCELLED,
+  ],
   [OrderStatus.COMPLETED]: [],
+  [OrderStatus.REJECTED]: [],
   [OrderStatus.CANCELLED]: [],
+  [OrderStatus.DELIVERY_FAILED]: [OrderStatus.OUT_FOR_DELIVERY, OrderStatus.CANCELLED],
 };
 
 @Injectable()
@@ -55,6 +85,7 @@ export class StaffService {
         items: true,
         table: true,
         delivery: true,
+        deliveryAssignment: { include: { partner: true } },
         invoice: true,
         payments: { orderBy: { createdAt: 'desc' }, take: 3 },
         statusHistory: { orderBy: { createdAt: 'asc' } },
@@ -510,5 +541,225 @@ export class StaffService {
       });
       return updatedOrder;
     });
+  }
+
+  async getDeliverySettings() {
+    return this.prisma.restaurantDeliverySettings.upsert({
+      where: { id: 'default' },
+      create: {
+        id: 'default',
+        restaurantLat: 11.9328,
+        restaurantLng: 79.8315,
+        maxRadiusKm: 7,
+      },
+      update: {},
+    });
+  }
+
+  async updateDeliverySettings(dto: UpdateDeliverySettingsDto) {
+    await this.getDeliverySettings();
+    return this.prisma.restaurantDeliverySettings.update({
+      where: { id: 'default' },
+      data: {
+        ...(dto.restaurantLat !== undefined ? { restaurantLat: dto.restaurantLat } : {}),
+        ...(dto.restaurantLng !== undefined ? { restaurantLng: dto.restaurantLng } : {}),
+        ...(dto.maxRadiusKm !== undefined ? { maxRadiusKm: dto.maxRadiusKm } : {}),
+        ...(dto.minOrderPaise !== undefined ? { minOrderPaise: dto.minOrderPaise } : {}),
+        ...(dto.packagingChargePaise !== undefined ? { packagingChargePaise: dto.packagingChargePaise } : {}),
+        ...(dto.deliveryFeePaise !== undefined ? { deliveryFeePaise: dto.deliveryFeePaise } : {}),
+        ...(dto.freeDeliveryThresholdPaise !== undefined
+          ? { freeDeliveryThresholdPaise: dto.freeDeliveryThresholdPaise }
+          : {}),
+        ...(dto.maxActiveOrders !== undefined ? { maxActiveOrders: dto.maxActiveOrders } : {}),
+        ...(dto.defaultPrepMinutes !== undefined ? { defaultPrepMinutes: dto.defaultPrepMinutes } : {}),
+        ...(dto.onlineOrderingEnabled !== undefined ? { onlineOrderingEnabled: dto.onlineOrderingEnabled } : {}),
+        ...(dto.busyMode !== undefined ? { busyMode: dto.busyMode } : {}),
+        ...(dto.codEnabled !== undefined ? { codEnabled: dto.codEnabled } : {}),
+        ...(dto.codMaxPaise !== undefined ? { codMaxPaise: dto.codMaxPaise } : {}),
+      },
+    });
+  }
+
+  listRiders() {
+    return this.prisma.deliveryPartner.findMany({
+      include: {
+        assignments: {
+          where: { status: { in: [DeliveryStatus.ASSIGNED, DeliveryStatus.PICKED_UP, DeliveryStatus.IN_TRANSIT] } },
+          select: { id: true, orderId: true, status: true },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async createRider(dto: CreateRiderDto) {
+    const phone = dto.phone.trim();
+    const existing = await this.prisma.deliveryPartner.findUnique({ where: { phone } });
+    if (existing) throw new ConflictException('A rider with this phone number already exists.');
+
+    return this.prisma.$transaction(async (tx) => {
+      let user = await tx.user.findUnique({ where: { phone } });
+      if (!user && dto.email?.trim()) {
+        user = await tx.user.findUnique({ where: { email: dto.email.trim().toLowerCase() } });
+      }
+      if (!user) {
+        user = await tx.user.create({
+          data: {
+            name: dto.name.trim(),
+            phone,
+            ...(dto.email?.trim() ? { email: dto.email.trim().toLowerCase() } : {}),
+            role: 'RIDER',
+          },
+        });
+      } else if (user.role === 'CUSTOMER') {
+        user = await tx.user.update({
+          where: { id: user.id },
+          data: { role: 'RIDER', name: user.name || dto.name.trim() },
+        });
+      }
+
+      return tx.deliveryPartner.create({
+        data: {
+          userId: user.id,
+          name: dto.name.trim(),
+          phone,
+          vehicleType: dto.vehicleType?.trim() || 'Bike',
+          vehicleNumber: dto.vehicleNumber?.trim() || null,
+          isActive: true,
+          isAvailable: true,
+        },
+      });
+    });
+  }
+
+  async updateRider(id: string, dto: UpdateRiderDto) {
+    const existing = await this.prisma.deliveryPartner.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException('Rider not found.');
+    return this.prisma.deliveryPartner.update({
+      where: { id },
+      data: {
+        ...(dto.name !== undefined ? { name: dto.name.trim() } : {}),
+        ...(dto.phone !== undefined ? { phone: dto.phone.trim() } : {}),
+        ...(dto.vehicleType !== undefined ? { vehicleType: dto.vehicleType.trim() } : {}),
+        ...(dto.vehicleNumber !== undefined ? { vehicleNumber: dto.vehicleNumber?.trim() || null } : {}),
+        ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
+        ...(dto.isAvailable !== undefined ? { isAvailable: dto.isAvailable } : {}),
+      },
+    });
+  }
+
+  async assignRider(orderId: string, dto: AssignRiderDto, staffId: string) {
+    const [order, partner] = await Promise.all([
+      this.prisma.order.findUnique({ where: { id: orderId } }),
+      this.prisma.deliveryPartner.findUnique({ where: { id: dto.partnerId } }),
+    ]);
+    if (!order) throw new NotFoundException('Order not found.');
+    if (order.channel !== 'ONLINE_DELIVERY') {
+      throw new BadRequestException('Riders can only be assigned to online delivery orders.');
+    }
+    if (!partner || !partner.isActive) {
+      throw new BadRequestException('Selected delivery partner is inactive or not found.');
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      await tx.deliveryAssignment.upsert({
+        where: { orderId },
+        create: {
+          orderId,
+          partnerId: partner.id,
+          status: DeliveryStatus.ASSIGNED,
+        },
+        update: {
+          partnerId: partner.id,
+          status: DeliveryStatus.ASSIGNED,
+          assignedAt: new Date(),
+        },
+      });
+      await tx.delivery.upsert({
+        where: { orderId },
+        create: {
+          orderId,
+          status: DeliveryStatus.ASSIGNED,
+          driverName: partner.name,
+          driverPhone: partner.phone,
+        },
+        update: {
+          status: DeliveryStatus.ASSIGNED,
+          driverName: partner.name,
+          driverPhone: partner.phone,
+        },
+      });
+      const updated = await tx.order.update({
+        where: { id: orderId },
+        data: { status: OrderStatus.OUT_FOR_DELIVERY },
+        include: {
+          items: true,
+          delivery: true,
+          deliveryAssignment: { include: { partner: true } },
+        },
+      });
+      await tx.orderStatusHistory.create({
+        data: {
+          orderId,
+          status: OrderStatus.OUT_FOR_DELIVERY,
+          note: `Assigned to rider ${partner.name} (${partner.phone})`,
+          changedById: staffId,
+        },
+      });
+      return updated;
+    });
+  }
+
+  async getDeliveryAnalytics() {
+    const [onlineOrders, assignments] = await Promise.all([
+      this.prisma.order.findMany({
+        where: { channel: 'ONLINE_DELIVERY' },
+        select: {
+          id: true,
+          status: true,
+          paymentMethod: true,
+          paymentStatus: true,
+          totalPaise: true,
+          createdAt: true,
+        },
+      }),
+      this.prisma.deliveryAssignment.findMany({
+        select: { status: true, codCollectedPaise: true },
+      }),
+    ]);
+
+    const totalOrders = onlineOrders.length;
+    const completed = onlineOrders.filter((o) => o.status === OrderStatus.COMPLETED);
+    const cancelledOrFailed = onlineOrders.filter(
+      (o) =>
+        o.status === OrderStatus.CANCELLED ||
+        o.status === OrderStatus.REJECTED ||
+        o.status === OrderStatus.DELIVERY_FAILED,
+    );
+    const activeOrders = onlineOrders.filter(
+      (o) =>
+        o.status !== OrderStatus.COMPLETED &&
+        o.status !== OrderStatus.CANCELLED &&
+        o.status !== OrderStatus.REJECTED &&
+        o.status !== OrderStatus.DELIVERY_FAILED,
+    );
+    const totalRevenuePaise = completed.reduce((s, o) => s + o.totalPaise, 0);
+    const avgOrderValuePaise = completed.length ? Math.round(totalRevenuePaise / completed.length) : 0;
+    const codCollectedPaise = assignments.reduce((s, a) => s + a.codCollectedPaise, 0);
+    const phonePePaidPaise = completed
+      .filter((o) => o.paymentMethod === 'PHONEPE' && o.paymentStatus === PaymentStatus.PAID)
+      .reduce((s, o) => s + o.totalPaise, 0);
+
+    return {
+      totalOrders,
+      activeOrdersCount: activeOrders.length,
+      completedCount: completed.length,
+      cancelledOrFailedCount: cancelledOrFailed.length,
+      cancellationRatePercent: totalOrders ? Math.round((cancelledOrFailed.length / totalOrders) * 1000) / 10 : 0,
+      totalRevenuePaise,
+      avgOrderValuePaise,
+      codCollectedPaise,
+      phonePePaidPaise,
+    };
   }
 }

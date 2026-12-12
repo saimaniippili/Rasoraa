@@ -1,6 +1,6 @@
 import {
-  ArrayMaxSize, ArrayMinSize, IsArray, IsDefined, IsEmail, IsEnum, IsInt, IsNotEmpty,
-  IsOptional, IsString, Max, Min, ValidateIf, ValidateNested,
+  ArrayMaxSize, ArrayMinSize, IsArray, IsEmail, IsEnum, IsInt, IsNotEmpty,
+  IsNumber, IsOptional, IsString, Max, MaxLength, Min, ValidateIf, ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { OrderChannel, OrderPaymentMethod } from '@prisma/client';
@@ -14,6 +14,16 @@ export class CreateOrderLineDto {
   @Min(1)
   @Max(20)
   quantity!: number;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  selectedOptionIds?: string[];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  specialInstructions?: string;
 }
 
 export class DeliveryAddressDto {
@@ -25,6 +35,8 @@ export class DeliveryAddressDto {
   @IsString() @IsNotEmpty() city!: string;
   @IsString() @IsNotEmpty() state!: string;
   @IsString() @IsNotEmpty() postalCode!: string;
+  @IsOptional() @IsNumber() latitude?: number;
+  @IsOptional() @IsNumber() longitude?: number;
 }
 
 export class CreateOrderDto {
@@ -52,8 +64,12 @@ export class CreateOrderDto {
   @IsNotEmpty()
   tableCode?: string;
 
-  @ValidateIf((order: CreateOrderDto) => order.channel === OrderChannel.ONLINE_DELIVERY)
-  @IsDefined()
+  @IsOptional()
+  @IsString()
+  addressId?: string;
+
+  @ValidateIf((order: CreateOrderDto) => order.channel === OrderChannel.ONLINE_DELIVERY && !order.addressId)
+  @IsOptional()
   @ValidateNested()
   @Type(() => DeliveryAddressDto)
   deliveryAddress?: DeliveryAddressDto;

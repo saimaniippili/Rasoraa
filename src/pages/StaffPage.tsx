@@ -24,9 +24,11 @@ import {
   Settings,
   Volume2,
   VolumeX,
+  Bike,
 } from 'lucide-react';
 import { apiRequest, formatRupees } from '../lib/api';
 import { printRestaurantBill } from '../lib/invoicePrint';
+import { AdminDeliveryPanel } from '../features/online-ordering/AdminDeliveryPanel';
 
 type InvoiceRecord = {
   id: string;
@@ -130,7 +132,7 @@ type ShowcaseCard = {
   sortOrder: number;
 };
 
-const orderStatuses = ['CONFIRMED', 'PREPARING', 'READY', 'OUT_FOR_DELIVERY', 'COMPLETED', 'CANCELLED'];
+const orderStatuses = ['CONFIRMED', 'PREPARING', 'READY', 'PACKED', 'OUT_FOR_DELIVERY', 'COMPLETED', 'REJECTED', 'DELIVERY_FAILED', 'CANCELLED'];
 const reservationStatuses = ['CONFIRMED', 'SEATED', 'COMPLETED', 'CANCELLED', 'NO_SHOW'];
 
 async function readImageAsDataUrl(file: File): Promise<string> {
@@ -167,8 +169,9 @@ export const StaffPage: React.FC = () => {
   const [loginError, setLoginError] = useState('');
   const [loginBusy, setLoginBusy] = useState(false);
 
-  const [tab, setTab] = useState<'orders' | 'menu' | 'carousels' | 'qr' | 'reservations' | 'billing'>('orders');
+  const [tab, setTab] = useState<'orders' | 'menu' | 'carousels' | 'qr' | 'reservations' | 'delivery' | 'billing'>('orders');
   const [orders, setOrders] = useState<Order[]>([]);
+  const [ridersList, setRidersList] = useState<{ id: string; name: string; phone: string; isActive: boolean }[]>([]);
   const [orderChannelFilter, setOrderChannelFilter] = useState<'ALL' | 'DINE_IN_QR' | 'ONLINE_DELIVERY'>('ALL');
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [dishes, setDishes] = useState<Dish[]>([]);
@@ -263,7 +266,7 @@ export const StaffPage: React.FC = () => {
     setLoading(true);
     setError('');
     try {
-      const [ordersRes, reservationsRes, dishesRes, categoriesRes, tablesRes, showcaseRes, invoicesRes, settingsRes] =
+      const [ordersRes, reservationsRes, dishesRes, categoriesRes, tablesRes, showcaseRes, invoicesRes, settingsRes, ridersRes] =
         await Promise.all([
           apiRequest<Order[]>('/staff/orders'),
           apiRequest<Reservation[]>('/staff/reservations'),
@@ -273,9 +276,11 @@ export const StaffPage: React.FC = () => {
           apiRequest<ShowcaseCard[]>('/staff/showcase'),
           apiRequest<InvoiceRecord[]>('/staff/invoices').catch(() => [] as InvoiceRecord[]),
           apiRequest<RestaurantSettings>('/staff/settings').catch(() => null),
+          apiRequest<{ id: string; name: string; phone: string; isActive: boolean }[]>('/staff/riders').catch(() => []),
         ]);
       knownOrderIdsRef.current = new Set(ordersRes.map((o) => o.id));
       setOrders(ordersRes);
+      setRidersList(ridersRes);
       setReservations(reservationsRes);
       setDishes(dishesRes);
       setCategories(categoriesRes);
@@ -849,6 +854,18 @@ export const StaffPage: React.FC = () => {
           </button>
           <button
             type="button"
+            onClick={() => setTab('delivery')}
+            className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-bold uppercase tracking-wider transition-colors ${
+              tab === 'delivery'
+                ? 'bg-[#174f31] text-white'
+                : 'border border-[#cdbb91] bg-[#f8f3e5] text-[#26352b]'
+            }`}
+          >
+            <Bike size={15} />
+            <span>Delivery &amp; Riders ({ridersList.length})</span>
+          </button>
+          <button
+            type="button"
             onClick={() => setTab('billing')}
             className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-bold uppercase tracking-wider transition-colors ${
               tab === 'billing'
@@ -1077,6 +1094,35 @@ export const StaffPage: React.FC = () => {
                           <option key={status}>{status}</option>
                         ))}
                       </select>
+
+                      {order.channel === 'ONLINE_DELIVERY' && ridersList.some((r) => r.isActive) && (
+                        <select
+                          aria-label={'Assign rider for ' + order.orderNumber}
+                          value=""
+                          onChange={async (event) => {
+                            const partnerId = event.target.value;
+                            if (!partnerId) return;
+                            await apiRequest(`/staff/orders/${order.id}/assign-rider`, {
+                              method: 'POST',
+                              body: JSON.stringify({ partnerId }),
+                            });
+                            setNotice(`Rider assigned to ${order.orderNumber}`);
+                            await load();
+                          }}
+                          className="rounded-lg border border-[#174f31]/40 bg-[#e7f2e8] px-3 py-2 text-sm font-medium text-[#174f31]"
+                        >
+                          <option value="" disabled>
+                            Assign Rider
+                          </option>
+                          {ridersList
+                            .filter((r) => r.isActive)
+                            .map((r) => (
+                              <option key={r.id} value={r.id}>
+                                {r.name} ({r.phone})
+                              </option>
+                            ))}
+                        </select>
+                      )}
                     </article>
                   ))}
                   {!filteredOrders.length && (
@@ -1826,6 +1872,13 @@ export const StaffPage: React.FC = () => {
             </form>
           </section>
         </div>
+      )}
+
+      {/* TAB: DELIVERY & RIDERS */}
+      {tab === 'delivery' && (
+        <section className="mx-auto mt-6 max-w-6xl">
+          <AdminDeliveryPanel onNotice={setNotice} />
+        </section>
       )}
 
       {/* TAB 6: GST SETTINGS & PERMANENT INVOICES */}

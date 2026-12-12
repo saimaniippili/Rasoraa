@@ -10,6 +10,7 @@ datasource db {
 enum UserRole {
   CUSTOMER
   STAFF
+  RIDER
   ADMIN
 }
 
@@ -33,6 +34,7 @@ enum OrderChannel {
 enum OrderPaymentMethod {
   AT_RESTAURANT
   ON_DELIVERY
+  PHONEPE
 }
 
 enum OrderStatus {
@@ -40,9 +42,12 @@ enum OrderStatus {
   CONFIRMED
   PREPARING
   READY
+  PACKED
   OUT_FOR_DELIVERY
   COMPLETED
+  REJECTED
   CANCELLED
+  DELIVERY_FAILED
 }
 
 enum PaymentStatus {
@@ -73,16 +78,17 @@ enum DeliveryStatus {
 }
 
 model User {
-  id           String        @id @default(cuid())
-  name         String?
-  phone        String?       @unique
-  email        String?       @unique
-  role         UserRole      @default(CUSTOMER)
-  addresses    UserAddress[]
-  orders       Order[]
-  reservations Reservation[]
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  id              String           @id @default(cuid())
+  name            String?
+  phone           String?          @unique
+  email           String?          @unique
+  role            UserRole         @default(CUSTOMER)
+  addresses       UserAddress[]
+  orders          Order[]
+  reservations    Reservation[]
+  deliveryPartner DeliveryPartner?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
 }
 
 model OtpChallenge {
@@ -110,6 +116,8 @@ model UserAddress {
   state        String
   postalCode   String
   country      String   @default("India")
+  latitude     Float?
+  longitude    Float?
   isDefault    Boolean  @default(false)
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   orders       Order[]
@@ -155,13 +163,43 @@ model MenuItem {
   isAvailable       Boolean           @default(true)
   isActive        Boolean           @default(true)
   dietaryTags     String[]          @default([])
-  category        MenuCategory      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  category        MenuCategory       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   prices          MenuPriceHistory[]
+  optionGroups    MenuOptionGroup[]
   orderItems      OrderItem[]
-  createdAt       DateTime          @default(now())
-  updatedAt       DateTime          @updatedAt
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
 
   @@index([categoryId, isActive, isAvailable])
+}
+
+model MenuOptionGroup {
+  id         String           @id @default(cuid())
+  menuItemId String
+  name       String
+  isRequired Boolean          @default(false)
+  minSelect  Int              @default(0)
+  maxSelect  Int              @default(1)
+  sortOrder  Int              @default(0)
+  menuItem   MenuItem         @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  options    MenuOptionItem[]
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  @@index([menuItemId, sortOrder])
+}
+
+model MenuOptionItem {
+  id              String          @id @default(cuid())
+  groupId         String
+  name            String
+  priceDeltaPaise Int             @default(0)
+  isDefault       Boolean         @default(false)
+  isAvailable     Boolean         @default(true)
+  sortOrder       Int             @default(0)
+  group           MenuOptionGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@index([groupId, sortOrder])
 }
 
 model MenuPriceHistory {
@@ -190,6 +228,7 @@ model Order {
   customerEmail         String?
   deliveryAddress       Json?
   subtotalPaise         Int
+  packagingChargePaise  Int                   @default(0)
   deliveryFeePaise      Int                   @default(0)
   discountPaise         Int                   @default(0)
   serviceChargePaise    Int                   @default(0)
@@ -199,6 +238,8 @@ model Order {
   taxPaise              Int                   @default(0)
   totalPaise            Int
   notes                 String?
+  rejectionReason       String?
+  estimatedDeliveryAt   DateTime?
   idempotencyKey        String?               @unique
   user                  User?                 @relation(fields: [userId], references: [id], onDelete: SetNull)
   table                 RestaurantTable?      @relation(fields: [tableId], references: [id], onDelete: SetNull)
@@ -208,6 +249,7 @@ model Order {
   payments              Payment[]
   invoice               Invoice?
   delivery              Delivery?
+  deliveryAssignment    DeliveryAssignment?
   createdAt             DateTime              @default(now())
   updatedAt             DateTime              @updatedAt
 
@@ -217,15 +259,18 @@ model Order {
 }
 
 model OrderItem {
-  id                 String   @id @default(cuid())
-  orderId            String
-  menuItemId         String?
-  itemName           String
-  quantity           Int
-  unitPricePaise     Int
-  lineTotalPaise     Int
-  order              Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  menuItem           MenuItem? @relation(fields: [menuItemId], references: [id], onDelete: SetNull)
+  id                  String    @id @default(cuid())
+  orderId             String
+  menuItemId          String?
+  itemName            String
+  quantity            Int
+  unitPricePaise      Int
+  optionsPaise        Int       @default(0)
+  lineTotalPaise      Int
+  selectedOptions     Json?
+  specialInstructions String?
+  order               Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItem            MenuItem? @relation(fields: [menuItemId], references: [id], onDelete: SetNull)
 
   @@index([orderId])
 }
@@ -365,6 +410,56 @@ model RestaurantSettings {
   updatedAt        DateTime @updatedAt
 }
 
+model RestaurantDeliverySettings {
+  id                         String   @id @default("default")
+  restaurantLat              Float    @default(11.9328)
+  restaurantLng              Float    @default(79.8315)
+  maxRadiusKm                Float    @default(7)
+  minOrderPaise              Int      @default(19900)
+  packagingChargePaise       Int      @default(0)
+  deliveryFeePaise           Int      @default(4000)
+  freeDeliveryThresholdPaise Int      @default(49900)
+  maxActiveOrders            Int      @default(40)
+  defaultPrepMinutes         Int      @default(30)
+  onlineOrderingEnabled      Boolean  @default(true)
+  busyMode                   Boolean  @default(false)
+  codEnabled                 Boolean  @default(true)
+  codMaxPaise                Int      @default(150000)
+  updatedAt                  DateTime @updatedAt
+}
+
+model DeliveryPartner {
+  id            String               @id @default(cuid())
+  userId        String?              @unique
+  name          String
+  phone         String               @unique
+  vehicleType   String               @default("Bike")
+  vehicleNumber String?
+  isActive      Boolean              @default(true)
+  isAvailable   Boolean              @default(true)
+  user          User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
+  assignments   DeliveryAssignment[]
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+}
+
+model DeliveryAssignment {
+  id                String          @id @default(cuid())
+  orderId           String          @unique
+  partnerId         String
+  status            DeliveryStatus  @default(ASSIGNED)
+  assignedAt        DateTime        @default(now())
+  pickedUpAt        DateTime?
+  deliveredAt       DateTime?
+  failedReason      String?
+  codCollectedPaise Int             @default(0)
+  codCollectedAt    DateTime?
+  order             Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  partner           DeliveryPartner @relation(fields: [partnerId], references: [id], onDelete: Restrict)
+
+  @@index([partnerId, status])
+}
+
 model Invoice {
   id                 String        @id @default(cuid())
   invoiceNumber      String        @unique
@@ -374,8 +469,10 @@ model Invoice {
   restaurantName     String
   restaurantAddress  String
   gstin              String        @default("")
+  hsnSacCode         String        @default("996331")
   customerName       String
   customerPhone      String
+  deliveryAddress    Json?
   subtotalPaise      Int
   discountPaise      Int           @default(0)
   serviceChargePaise Int           @default(0)
