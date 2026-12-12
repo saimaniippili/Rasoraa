@@ -314,9 +314,18 @@ export const RasoraaExperience: React.FC = () => {
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
   useEffect(() => {
-    apiRequest<AuthUser>('/auth/me')
-      .then((user) => setAuthUser(user))
-      .catch(() => undefined);
+    const syncUser = () => {
+      apiRequest<AuthUser>('/auth/me')
+        .then((user) => {
+          setAuthUser(user);
+          if (user.name) setGuestName((prev) => prev || user.name || '');
+          if (user.phone) setGuestPhone((prev) => prev || user.phone || '');
+        })
+        .catch(() => setAuthUser(null));
+    };
+    syncUser();
+    window.addEventListener('rasoraa-auth-changed', syncUser);
+    return () => window.removeEventListener('rasoraa-auth-changed', syncUser);
   }, []);
 
   const submitReservation = async () => {
@@ -659,9 +668,9 @@ export const RasoraaExperience: React.FC = () => {
           </div>
         </div>
       </section>
-      {/* â”€â”€â”€ 8. ACT VI: SANCTUARIES & RESERVATION SUITE (#contact & #reserve) â”€â”€â”€ */}
-      <section id="contact" className="scroll-mt-24 py-20 sm:py-24 relative bg-[#070B08] border-b border-white/[0.06]">
-        <div id="reserve" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      {/* ─── 8. ACT VI: SANCTUARIES & RESERVATION SUITE (#reserve) ─── */}
+      <section id="reserve" className="scroll-mt-24 py-20 sm:py-24 relative bg-[#070B08] border-b border-white/[0.06]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-12 space-y-3">
             <span className="text-[#C5A880] text-xs font-sans tracking-[0.28em] uppercase">
               04 / Sanctuaries &amp; Concierge
@@ -674,9 +683,9 @@ export const RasoraaExperience: React.FC = () => {
             </p>
           </div>
 
-          <div className="grid lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-            {/* Left: Active Location beside the reservation form */}
-            <div className="lg:col-span-5 space-y-5">
+          <div className="mx-auto max-w-4xl space-y-8">
+            {/* Card 1: Active Location */}
+            <div className="space-y-4">
               <div className="rounded-3xl border border-[#d5c7a6] bg-[#f8f3e5] p-5 shadow-lg sm:p-6">
                 <div className="mb-4 flex items-center justify-between gap-3">
                   <div className="min-w-0">
@@ -732,8 +741,8 @@ export const RasoraaExperience: React.FC = () => {
                 </a>
               </div>
             </div>
-            {/* Right: Bespoke Reservation Form */}
-            <div className="lg:col-span-7">
+            {/* Card 2: Bespoke Reservation Form */}
+            <div>
               <div className="sanctuary-suite-card p-5 sm:p-7 rounded-2xl bg-gradient-to-b from-[#4B4E3E] to-[#3E4133] border border-[#EDE8D4]/30 shadow-2xl text-left">
                 {isBookingSuccess ? (
                   <motion.div
@@ -1041,7 +1050,61 @@ export const RasoraaExperience: React.FC = () => {
         </div>
       </section>
 
-      {/* â”€â”€â”€ 9. LUXURY EDITORIAL FOOTER â”€â”€â”€ */}
+      {/* ─── 8B. CONTACT US (#contact) ─── */}
+      <section id="contact" className="scroll-mt-24 py-16 sm:py-20 bg-[#f3ecd9] text-[#26352b] border-b border-[#d5c7a6]">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-2xl mx-auto mb-10 space-y-2.5">
+            <span className="text-[#087c5b] text-xs font-sans font-bold tracking-[0.24em] uppercase">
+              05 / Get In Touch
+            </span>
+            <h2 className="font-serif text-3xl sm:text-4xl font-light text-[#26352b]">
+              Contact RASORAA
+            </h2>
+            <p className="text-[#596258] text-xs sm:text-sm leading-relaxed">
+              Questions about private dining, Jain/Satvik catering, or your table reservation? Reach our Heritage Town team directly.
+            </p>
+          </div>
+
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div className="rounded-2xl border border-[#d5c7a6] bg-[#f8f3e5] p-5 shadow-sm space-y-3">
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#087c5b]">Visit &amp; Call</p>
+              <p className="flex items-start gap-2.5 text-sm text-[#26352b]">
+                <MapPin size={16} className="mt-0.5 shrink-0 text-[#087c5b]" />
+                <span>39, Ambalathadayar Madam St, opposite YES BANK, Heritage Town, Puducherry, 605001</span>
+              </p>
+              <a
+                href="tel:+919484594845"
+                className="flex items-center gap-2.5 text-sm font-semibold text-[#174f31] hover:underline"
+              >
+                <Phone size={16} className="shrink-0 text-[#087c5b]" />
+                <span>+91 94845 94845</span>
+              </a>
+            </div>
+
+            <div className="rounded-2xl border border-[#d5c7a6] bg-[#f8f3e5] p-5 shadow-sm space-y-3">
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#087c5b]">Email &amp; Concierge</p>
+              <div className="space-y-2 text-sm">
+                <a href="mailto:rajan@rasoraa.com" className="block font-semibold text-[#174f31] hover:underline">
+                  rajan@rasoraa.com <span className="font-normal text-xs text-[#596258]">· General &amp; Guest Queries</span>
+                </a>
+                <a href="mailto:reservations@rasoraa.com" className="block font-semibold text-[#174f31] hover:underline">
+                  reservations@rasoraa.com <span className="font-normal text-xs text-[#596258]">· Table &amp; Group Bookings</span>
+                </a>
+              </div>
+              <a
+                href="https://wa.me/919484594845"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-4 py-2 text-xs font-semibold uppercase tracking-wider text-black transition-colors hover:bg-[#1EBE5D]"
+              >
+                <MessageCircle size={14} /> Message on WhatsApp
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ─── 9. LUXURY EDITORIAL FOOTER ─── */}
       <footer className="border-t border-white/[0.08] bg-[#040705] pt-20 pb-14 text-neutral-400">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid lg:grid-cols-12 gap-12 pb-14 border-b border-[#EDE8D4]/15">

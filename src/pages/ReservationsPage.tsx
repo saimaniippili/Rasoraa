@@ -70,13 +70,18 @@ export const ReservationsPage: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState('');
 
   useEffect(() => {
-    apiRequest<AuthUser>('/auth/me')
-      .then((user) => {
-        setAuthUser(user);
-        if (user.name && !name) setName(user.name);
-        if (user.phone && !phone) setPhone(user.phone);
-      })
-      .catch(() => undefined);
+    const syncUser = () => {
+      apiRequest<AuthUser>('/auth/me')
+        .then((user) => {
+          setAuthUser(user);
+          if (user.name) setName((prev) => prev || user.name || '');
+          if (user.phone) setPhone((prev) => prev || user.phone || '');
+        })
+        .catch(() => setAuthUser(null));
+    };
+    syncUser();
+    window.addEventListener('rasoraa-auth-changed', syncUser);
+    return () => window.removeEventListener('rasoraa-auth-changed', syncUser);
   }, []);
 
   const updateGuests = (next: number) => {
@@ -192,9 +197,9 @@ export const ReservationsPage: React.FC = () => {
           </p>
         </header>
 
-        <div className="mx-auto mt-10 grid max-w-6xl gap-7 lg:grid-cols-12">
-          {/* Left: Location & Map Card (matches Sanctuary Table Suite layout) */}
-          <div className="space-y-4 text-left lg:col-span-5">
+        <div className="mx-auto mt-10 max-w-4xl space-y-8">
+          {/* Card 1: Location & Map Card */}
+          <div className="space-y-4 text-left">
             <div className="rounded-2xl border border-[#d5c7a6] bg-[#f8f3e5] p-5 shadow-card sm:p-6">
               <div className="flex items-start justify-between gap-3 pb-3">
                 <div>
@@ -265,8 +270,8 @@ export const ReservationsPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Right: Luxury Dark Olive Sanctuary Table Suite */}
-          <div className="lg:col-span-7">
+          {/* Card 2: Luxury Dark Olive Sanctuary Table Suite */}
+          <div>
             <form
               onSubmit={submit}
               className="sanctuary-suite-card space-y-5 rounded-2xl border border-[#EDE8D4]/30 bg-gradient-to-b from-[#4B4E3E] to-[#3E4133] p-5 text-left text-[#FAF8F5] shadow-2xl sm:p-7"
