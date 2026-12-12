@@ -17,6 +17,8 @@ import {
   ArrowDown,
   Lock,
   LogOut,
+  Eye,
+  EyeOff,
   Upload,
   Receipt,
   FileDown,
@@ -206,6 +208,7 @@ export const StaffPage: React.FC = () => {
   const [authorized, setAuthorized] = useState<boolean | null>(null);
   const [loginUsername, setLoginUsername] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [loginError, setLoginError] = useState('');
   const [loginBusy, setLoginBusy] = useState(false);
 
@@ -772,15 +775,26 @@ export const StaffPage: React.FC = () => {
             </label>
             <label className="block text-xs font-bold uppercase tracking-wider text-[#354339]">
               Password
-              <input
-                required
-                type="password"
-                autoComplete="current-password"
-                value={loginPassword}
-                onChange={(e) => setLoginPassword(e.target.value)}
-                placeholder="Enter owner password"
-                className="mt-1.5 w-full rounded-xl border border-[#d9cba9] bg-white px-3.5 py-3 text-sm outline-none focus:border-[#174f31]"
-              />
+              <div className="relative mt-1.5">
+                <input
+                  required
+                  type={showLoginPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  placeholder="Enter owner password"
+                  className="w-full rounded-xl border border-[#d9cba9] bg-white px-3.5 py-3 pr-12 text-sm outline-none focus:border-[#174f31]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowLoginPassword((visible) => !visible)}
+                  aria-label={showLoginPassword ? 'Hide password' : 'Show password'}
+                  aria-pressed={showLoginPassword}
+                  className="absolute inset-y-0 right-0 flex items-center px-3.5 text-[#596052] hover:text-[#174f31] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#174f31]"
+                >
+                  {showLoginPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
             </label>
 
             {loginError && (

@@ -143,6 +143,7 @@ export const Navbar: React.FC = () => {
     { name: 'About Us', path: '/#about' },
     { name: 'Menu', path: '/#menu' },
     { name: 'Gallery', path: '/#gallery' },
+    { name: 'Offers & Groups', path: '/offers' },
     { name: 'Contact', path: '/#contact' },
   ];
 
@@ -159,7 +160,7 @@ export const Navbar: React.FC = () => {
             : 'bg-[#e4d9bc]/95 border-b border-[#c5a880]/50 py-3'
         )}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between">
             {/* Logo Anchor */}
             <Link
@@ -178,7 +179,7 @@ export const Navbar: React.FC = () => {
                   className="h-9 sm:h-11 md:h-12 w-auto object-contain transition-transform group-hover:scale-[1.02]"
                 />
               </div>
-              <span className="ml-2 sm:ml-3 flex flex-col leading-tight">
+              <span className="hidden sm:ml-3 sm:flex flex-col leading-tight">
                 <span className="font-serif text-base sm:text-xl tracking-[0.14em] sm:tracking-[0.16em] text-[#26352B]">{RESTAURANT_CONFIG.brand.name}</span>
                 <span className="mt-0.5 sm:mt-1 text-[7px] sm:text-[8px] font-semibold uppercase tracking-[0.12em] sm:tracking-[0.18em] text-[#8E6C3C]">Authentic Multi Cuisine Veg Restaurant</span>
               </span>

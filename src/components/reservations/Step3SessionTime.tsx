@@ -75,7 +75,7 @@ export const Step3SessionTime: React.FC<Step3SessionTimeProps> = ({
                 <Moon className="w-4 h-4" />
                 <span className="text-xs uppercase tracking-wider font-semibold">Dinner Service</span>
               </div>
-              <div className="text-xs text-ink-muted">6:00 PM – 11:30 PM</div>
+              <div className="text-xs text-ink-muted">6:00 PM – 11:00 PM</div>
             </button>
           </div>
         </div>

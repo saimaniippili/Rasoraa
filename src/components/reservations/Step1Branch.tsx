@@ -73,7 +73,7 @@ export const Step1Branch: React.FC<Step1BranchProps> = ({
                   </div>
                   <div className="flex items-start space-x-2">
                     <Clock className="w-3.5 h-3.5 text-palace-700 shrink-0 mt-0.5" />
-                    <span>Lunch {branch.hours.lunch} • Dinner {branch.hours.dinner}</span>
+                    <span>Daily: {branch.hours.daily}</span>
                   </div>
                 </div>
 

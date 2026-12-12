@@ -218,6 +218,8 @@
    ═════════════════════════════════════════════════════════════════════════════ */
 @media (max-width: 1024px) {
   .rasoraa-cover-flow__stage {
+    width: calc(100% - 48px);
+    margin-inline: auto;
     height: 500px;
   }
 

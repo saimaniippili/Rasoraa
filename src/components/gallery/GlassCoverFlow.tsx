@@ -71,8 +71,8 @@ export const GlassCoverFlow: React.FC<GlassCoverFlowProps> = ({
       const isMobile = stageW < 640;
       const isTablet = stageW >= 640 && stageW < 1024;
 
-      const step1 = isMobile ? 125 : isTablet ? 175 : 230;
-      const step2 = isMobile ? 45 : isTablet ? 65 : 90;
+      const step1 = isMobile ? 125 : isTablet ? 160 : 230;
+      const step2 = isMobile ? 45 : isTablet ? 55 : 90;
       const zBase = isMobile ? 70 : isTablet ? 100 : 130;
       const zStep = isMobile ? 22 : isTablet ? 28 : 34;
 

@@ -249,7 +249,7 @@ export const HeroSection: React.FC = () => {
               <div className="text-xs font-sans font-bold text-white uppercase tracking-wider">
                 Royal Service Hours
               </div>
-              <div className="text-xs text-slate-400 font-sans">Lunch 12:00 – 3:30 PM • Dinner 6:00 – 11:30 PM</div>
+              <div className="text-xs text-slate-400 font-sans">Daily 12:00 PM – 11:00 PM</div>
             </div>
           </div>
         </motion.div>
