@@ -132,11 +132,18 @@ export const LoginPage: React.FC = () => {
                   </Button>
                 </Link>
               )}
-              <Link to="/reservations" className="block pt-2">
-                <Button variant="primary" size="md" className="w-full bg-[#1b512d] font-semibold text-[#f8f3e5] hover:bg-[#143d22]">
-                  Proceed to Table Booking
-                </Button>
-              </Link>
+              <div className="grid grid-cols-2 gap-3 pt-2">
+                <Link to="/" className="block">
+                  <Button variant="primary" size="md" className="w-full bg-[#1b512d] font-semibold text-[#f8f3e5] hover:bg-[#143d22]">
+                    Back to Home
+                  </Button>
+                </Link>
+                <Link to="/menu" className="block">
+                  <Button variant="outline" size="md" className="w-full border-[#1b512d] font-semibold text-[#1b512d] hover:bg-[#efe5cc]">
+                    Browse Menu
+                  </Button>
+                </Link>
+              </div>
               <div className="mt-6 border-t border-[#d5c7a6] pt-4 text-left"><h2 className="font-serif text-xl">Order history &amp; delivery tracking</h2>{history.length ? <ul className="mt-3 divide-y divide-[#e2d8c2]">{history.map((order) => <li key={order.id} className="py-3 text-sm"><div className="flex justify-between gap-3"><strong>{order.orderNumber}</strong><span>{formatRupees(order.totalPaise)}</span></div><p className="mt-1 text-xs text-[#596258]">{order.status} · {order.items.map((item) => `${item.quantity}× ${item.itemName}`).join(', ')}</p>{order.delivery && <p className="mt-1 text-xs font-semibold text-[#167451]">Delivery: {order.delivery.status.replace(/_/g, ' ')}{order.delivery.trackingCode ? ` · Tracking ${order.delivery.trackingCode}` : ''}{order.delivery.estimatedAt ? ` · ETA ${new Date(order.delivery.estimatedAt).toLocaleString('en-IN')}` : ''}</p>}</li>)}</ul> : <p className="mt-2 text-sm text-[#596258]">No orders yet.</p>}</div>
               <button type="button" onClick={handleSignOut} className="mt-4 text-sm font-medium text-[#1b512d] hover:underline">
                 Sign out
