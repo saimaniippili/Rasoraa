@@ -91,6 +91,7 @@ export const OtpAuthModal: React.FC<OtpAuthModalProps> = ({
         method: 'POST',
         body: JSON.stringify(payload),
       });
+      window.dispatchEvent(new Event('rasoraa-auth-changed'));
       onAuthenticated(res.user);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Invalid or expired code.');

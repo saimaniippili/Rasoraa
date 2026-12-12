@@ -1,9 +1,9 @@
-﻿import { Body, Controller, Get, Post, Req, Res, UseGuards } from '@nestjs/common';
+﻿import { Body, Controller, Get, Patch, Post, Req, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { JwtAuthGuard } from './jwt-auth.guard.js';
 import type { AuthenticatedRequest } from './jwt-auth.guard.js';
 import { AuthService } from './auth.service.js';
-import { AdminLoginDto, RequestOtpDto, VerifyOtpDto } from './auth.dto.js';
+import { AdminLoginDto, RequestOtpDto, UpdateProfileDto, VerifyOtpDto } from './auth.dto.js';
 
 @Controller('auth')
 export class AuthController {
@@ -50,5 +50,11 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   me(@Req() request: AuthenticatedRequest) {
     return this.auth.getUser(request.user!.userId);
+  }
+
+  @Patch('me')
+  @UseGuards(JwtAuthGuard)
+  updateMe(@Req() request: AuthenticatedRequest, @Body() dto: UpdateProfileDto) {
+    return this.auth.updateUser(request.user!.userId, dto);
   }
 }

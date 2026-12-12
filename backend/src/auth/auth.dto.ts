@@ -32,3 +32,20 @@ export class AdminLoginDto {
   @IsNotEmpty()
   password!: string;
 }
+
+export class UpdateProfileDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  name?: string;
+
+  @IsOptional()
+  @IsEmail()
+  @MaxLength(120)
+  email?: string;
+
+  @IsOptional()
+  @IsString()
+  @Matches(/^[+\d()\s-]{8,22}$/)
+  phone?: string;
+}

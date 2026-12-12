@@ -84,6 +84,7 @@ export const LoginPage: React.FC = () => {
       });
       setCustomer(result.user);
       setAuthSuccess(true);
+      window.dispatchEvent(new Event('rasoraa-auth-changed'));
       setHistory(await apiRequest<OrderSummary[]>('/me/orders'));
     } catch (error) {
       setOtpError(error instanceof Error ? error.message : 'Verification failed.');
@@ -95,6 +96,7 @@ export const LoginPage: React.FC = () => {
   const handleSignOut = async () => {
     await apiRequest('/auth/logout', { method: 'POST' }).catch(() => undefined);
     setCustomer(null); setAuthSuccess(false); setHistory([]); setOtpSent(false); setOtp('');
+    window.dispatchEvent(new Event('rasoraa-auth-changed'));
   };
 
   return (

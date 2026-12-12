@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   Logger,
   HttpException,
@@ -13,7 +14,7 @@ import { UserRole } from '@prisma/client';
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { EmailService } from '../notifications/email.service.js';
-import { AdminLoginDto, RequestOtpDto, VerifyOtpDto } from './auth.dto.js';
+import { AdminLoginDto, RequestOtpDto, UpdateProfileDto, VerifyOtpDto } from './auth.dto.js';
 
 @Injectable()
 export class AuthService {
@@ -275,5 +276,34 @@ export class AuthService {
       where: { id: userId },
       select: { id: true, name: true, phone: true, email: true, role: true },
     });
+  }
+
+  async updateUser(userId: string, dto: UpdateProfileDto) {
+    const data: { name?: string | null; email?: string | null; phone?: string | null } = {};
+    if (dto.name !== undefined) {
+      data.name = dto.name.trim() || null;
+    }
+    if (dto.email !== undefined) {
+      const normalizedEmail = dto.email.trim().toLowerCase();
+      data.email = normalizedEmail || null;
+    }
+    if (dto.phone !== undefined) {
+      const trimmedPhone = dto.phone.trim();
+      data.phone = trimmedPhone ? this.normalizePhone(trimmedPhone) : null;
+    }
+
+    try {
+      return await this.prisma.user.update({
+        where: { id: userId },
+        data,
+        select: { id: true, name: true, phone: true, email: true, role: true },
+      });
+    } catch (error: unknown) {
+      const code = (error as { code?: string })?.code;
+      if (code === 'P2002') {
+        throw new ConflictException('That email or phone number is already linked to another account.');
+      }
+      throw error;
+    }
   }
 }

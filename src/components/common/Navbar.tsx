@@ -1,16 +1,105 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, X, Phone, Calendar, ChevronRight, ShoppingBag } from 'lucide-react';
+import { Menu, X, Phone, Calendar, ChevronRight, ShoppingBag, ChevronDown, UserPen, LogOut, Receipt } from 'lucide-react';
 import { RESTAURANT_CONFIG } from '../../config/restaurant.config';
 import { Button } from './Button';
 import { cn } from '../../lib/utils';
+import { apiRequest } from '../../lib/api';
 import { motion, AnimatePresence } from 'framer-motion';
+
+type NavbarUser = {
+  id: string;
+  name?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  role: string;
+};
 
 export const Navbar: React.FC = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [authUser, setAuthUser] = useState<NavbarUser | null>(null);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
+  const [editName, setEditName] = useState('');
+  const [editEmail, setEditEmail] = useState('');
+  const [editPhone, setEditPhone] = useState('');
+  const [editBusy, setEditBusy] = useState(false);
+  const [editError, setEditError] = useState('');
+  const profileRef = useRef<HTMLDivElement | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
+
+  const refreshAuthUser = () => {
+    apiRequest<NavbarUser>('/auth/me')
+      .then((user) => setAuthUser(user))
+      .catch(() => setAuthUser(null));
+  };
+
+  useEffect(() => {
+    refreshAuthUser();
+    const handleAuthChanged = () => refreshAuthUser();
+    window.addEventListener('rasoraa-auth-changed', handleAuthChanged);
+    return () => window.removeEventListener('rasoraa-auth-changed', handleAuthChanged);
+  }, []);
+
+  useEffect(() => {
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (profileRef.current && !profileRef.current.contains(event.target as Node)) {
+        setIsProfileOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, []);
+
+  const openEditProfile = () => {
+    setEditName(authUser?.name ?? '');
+    setEditEmail(authUser?.email ?? '');
+    setEditPhone(authUser?.phone ?? '');
+    setEditError('');
+    setIsProfileOpen(false);
+    setIsMobileMenuOpen(false);
+    setIsEditProfileOpen(true);
+  };
+
+  const handleSaveProfile = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setEditError('');
+    setEditBusy(true);
+    try {
+      const updated = await apiRequest<NavbarUser>('/auth/me', {
+        method: 'PATCH',
+        body: JSON.stringify({
+          name: editName.trim(),
+          ...(editEmail.trim() ? { email: editEmail.trim() } : {}),
+          ...(editPhone.trim() ? { phone: editPhone.trim() } : {}),
+        }),
+      });
+      setAuthUser(updated);
+      window.dispatchEvent(new Event('rasoraa-auth-changed'));
+      setIsEditProfileOpen(false);
+    } catch (error) {
+      setEditError(error instanceof Error ? error.message : 'Could not update profile.');
+    } finally {
+      setEditBusy(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await apiRequest('/auth/logout', { method: 'POST' }).catch(() => undefined);
+    setAuthUser(null);
+    setIsProfileOpen(false);
+    setIsMobileMenuOpen(false);
+    window.dispatchEvent(new Event('rasoraa-auth-changed'));
+  };
+
+  const profileDisplayName =
+    authUser?.name?.trim() ||
+    authUser?.email?.split('@')[0] ||
+    authUser?.phone ||
+    'Guest';
+  const profileInitial = profileDisplayName.charAt(0).toUpperCase();
 
   const handleNavClick = (path: string) => {
     setIsMobileMenuOpen(false);
@@ -46,6 +135,7 @@ export const Navbar: React.FC = () => {
 
   useEffect(() => {
     setIsMobileMenuOpen(false);
+    setIsProfileOpen(false);
   }, [location.pathname, location.hash]);
 
   const navLinks = [
@@ -134,19 +224,71 @@ export const Navbar: React.FC = () => {
               <Link to="/online-order" className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-[#174f31] transition-colors hover:bg-black/5" aria-label="Order online">
                 <ShoppingBag className="h-4 w-4" /><span>Order Online</span>
               </Link>
-              <Link
-                to="/login?method=otp"
-                className={cn(
-                  'flex items-center space-x-1.5 text-xs font-sans font-semibold px-3 py-2 rounded-lg transition-colors',
-                  isNavSolid
-                    ? 'text-[#26352B] hover:text-[#1B512D] hover:bg-black/5'
-                    : 'text-[#26352B] hover:text-[#1B512D] hover:bg-black/5'
-                )}
-                aria-label="Phone Sign In"
-              >
-                <Phone className="w-4 h-4" />
-                <span className="hidden md:inline">Sign In</span>
-              </Link>
+              {authUser ? (
+                <div className="relative" ref={profileRef}>
+                  <button
+                    type="button"
+                    onClick={() => setIsProfileOpen((prev) => !prev)}
+                    className="flex items-center gap-2 rounded-full border border-[#c5a880]/70 bg-[#f3ecd9] py-1 pl-1.5 pr-3 text-xs font-semibold text-[#26352B] transition-colors hover:border-[#1B512D]"
+                    aria-expanded={isProfileOpen}
+                    aria-label="Open profile menu"
+                  >
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#1B512D] text-xs font-bold text-[#FAF8F5]">
+                      {profileInitial}
+                    </span>
+                    <span className="hidden max-w-[110px] truncate md:inline">{profileDisplayName}</span>
+                    <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', isProfileOpen && 'rotate-180')} />
+                  </button>
+
+                  {isProfileOpen && (
+                    <div className="absolute right-0 mt-2 w-60 overflow-hidden rounded-2xl border border-[#d5c7a6] bg-[#f8f3e5] py-1.5 text-[#26352B] shadow-xl">
+                      <div className="border-b border-[#e0d4b8] px-4 py-2.5">
+                        <p className="truncate text-sm font-semibold text-[#26352B]">{profileDisplayName}</p>
+                        <p className="truncate text-xs text-[#596258]">{authUser.email || authUser.phone}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={openEditProfile}
+                        className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-xs font-medium text-[#26352B] transition-colors hover:bg-[#efe5cc]"
+                      >
+                        <UserPen className="h-4 w-4 text-[#1B512D]" />
+                        <span>Edit Profile</span>
+                      </button>
+                      <Link
+                        to="/login"
+                        onClick={() => setIsProfileOpen(false)}
+                        className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-xs font-medium text-[#26352B] transition-colors hover:bg-[#efe5cc]"
+                      >
+                        <Receipt className="h-4 w-4 text-[#1B512D]" />
+                        <span>My Orders &amp; Account</span>
+                      </Link>
+                      <div className="my-1 border-t border-[#e0d4b8]" />
+                      <button
+                        type="button"
+                        onClick={handleLogout}
+                        className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-xs font-semibold text-red-700 transition-colors hover:bg-red-50"
+                      >
+                        <LogOut className="h-4 w-4" />
+                        <span>Logout</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <Link
+                  to="/login?method=otp"
+                  className={cn(
+                    'flex items-center space-x-1.5 text-xs font-sans font-semibold px-3 py-2 rounded-lg transition-colors',
+                    isNavSolid
+                      ? 'text-[#26352B] hover:text-[#1B512D] hover:bg-black/5'
+                      : 'text-[#26352B] hover:text-[#1B512D] hover:bg-black/5'
+                  )}
+                  aria-label="Phone Sign In"
+                >
+                  <Phone className="w-4 h-4" />
+                  <span className="hidden md:inline">Sign In</span>
+                </Link>
+              )}
 
               <Link to="/#reserve">
                 <Button
@@ -251,14 +393,46 @@ export const Navbar: React.FC = () => {
                   <ShoppingBag className="w-4 h-4" />
                   <span>Order Online</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => handleNavClick('/login?method=otp')}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-full border border-[#1B512D]/40 bg-transparent hover:bg-black/5 text-[#26352B] text-xs font-sans font-semibold uppercase tracking-[0.14em] py-3 px-4 transition-colors"
-                >
-                  <Phone className="w-4 h-4" />
-                  <span>Phone Sign In</span>
-                </button>
+                {authUser ? (
+                  <div className="rounded-2xl border border-[#c5a880]/60 bg-[#f3ecd9] p-3 space-y-2">
+                    <div className="flex items-center gap-2.5 border-b border-[#e0d4b8] pb-2">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#1B512D] text-xs font-bold text-[#FAF8F5]">
+                        {profileInitial}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-bold text-[#26352B]">{profileDisplayName}</p>
+                        <p className="truncate text-[11px] text-[#596258]">{authUser.email || authUser.phone}</p>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={openEditProfile}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#1B512D]/30 bg-[#f8f3e5] py-2 px-3 text-xs font-semibold text-[#26352B]"
+                      >
+                        <UserPen className="w-3.5 h-3.5 text-[#1B512D]" />
+                        <span>Edit Profile</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleNavClick('/login')}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#1B512D]/30 bg-[#f8f3e5] py-2 px-3 text-xs font-semibold text-[#26352B]"
+                      >
+                        <Receipt className="w-3.5 h-3.5 text-[#1B512D]" />
+                        <span>My Orders</span>
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => handleNavClick('/login?method=otp')}
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-full border border-[#1B512D]/40 bg-transparent hover:bg-black/5 text-[#26352B] text-xs font-sans font-semibold uppercase tracking-[0.14em] py-3 px-4 transition-colors"
+                  >
+                    <Phone className="w-4 h-4" />
+                    <span>Sign In</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => handleNavClick('/#reserve')}
@@ -267,11 +441,106 @@ export const Navbar: React.FC = () => {
                   <Calendar className="w-4 h-4" />
                   <span>Book Table Reservation</span>
                 </button>
+                {authUser && (
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-full border border-red-300 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-sans font-semibold uppercase tracking-[0.14em] py-2.5 px-4 transition-colors"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    <span>Logout</span>
+                  </button>
+                )}
               </div>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
+      {/* Edit Profile Modal */}
+      {isEditProfileOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="edit-profile-title"
+        >
+          <div className="relative w-full max-w-md rounded-3xl border border-[#d5c7a6] bg-[#f8f3e5] p-6 text-[#26352B] shadow-2xl">
+            <button
+              type="button"
+              onClick={() => setIsEditProfileOpen(false)}
+              className="absolute right-4 top-4 rounded-full p-2 text-[#596258] hover:bg-black/5"
+              aria-label="Close edit profile"
+            >
+              <X className="h-5 w-5" />
+            </button>
+            <h2 id="edit-profile-title" className="font-serif text-2xl font-semibold text-[#26352B]">
+              Edit Profile
+            </h2>
+            <p className="mt-1 text-xs text-[#596258]">
+              Update your name or contact details for reservations and receipts.
+            </p>
+            <form onSubmit={handleSaveProfile} className="mt-5 space-y-4">
+              <div>
+                <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-[#26352B]">
+                  Full Name
+                </label>
+                <input
+                  type="text"
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  placeholder="Your name"
+                  className="w-full rounded-xl border border-[#d5c7a6] bg-[#efe5cc] px-3.5 py-2.5 text-sm text-[#26352B] focus:border-[#1b512d] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-[#26352B]">
+                  Email Address
+                </label>
+                <input
+                  type="email"
+                  value={editEmail}
+                  onChange={(e) => setEditEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  className="w-full rounded-xl border border-[#d5c7a6] bg-[#efe5cc] px-3.5 py-2.5 text-sm text-[#26352B] focus:border-[#1b512d] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-[#26352B]">
+                  Mobile Number
+                </label>
+                <input
+                  type="tel"
+                  value={editPhone}
+                  onChange={(e) => setEditPhone(e.target.value)}
+                  placeholder="+91 98765 43210"
+                  className="w-full rounded-xl border border-[#d5c7a6] bg-[#efe5cc] px-3.5 py-2.5 text-sm text-[#26352B] focus:border-[#1b512d] focus:outline-none"
+                />
+              </div>
+              {editError && (
+                <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+                  {editError}
+                </p>
+              )}
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsEditProfileOpen(false)}
+                  className="rounded-full border border-[#d5c7a6] px-4 py-2 text-xs font-semibold text-[#596258] hover:bg-black/5"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={editBusy}
+                  className="rounded-full bg-[#1b512d] px-5 py-2 text-xs font-semibold text-[#f8f3e5] hover:bg-[#143d22] disabled:opacity-50"
+                >
+                  {editBusy ? 'Saving…' : 'Save Changes'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </header>
   );
 };
