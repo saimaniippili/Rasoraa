@@ -1,5 +1,5 @@
 ﻿import { Body, Controller, Get, Post, Query, Req, UseGuards } from '@nestjs/common';
-import { OptionalJwtAuthGuard } from '../auth/jwt-auth.guard.js';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import type { AuthenticatedRequest } from '../auth/jwt-auth.guard.js';
 import { CreateReservationDto, ReservationAvailabilityQuery } from './create-reservation.dto.js';
 import { ReservationsService } from './reservations.service.js';
@@ -14,7 +14,7 @@ export class ReservationsController {
   }
 
   @Post()
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   create(@Body() dto: CreateReservationDto, @Req() request: AuthenticatedRequest) {
     return this.reservationsService.create(dto, request.user?.userId);
   }

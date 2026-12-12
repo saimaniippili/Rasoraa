@@ -131,7 +131,7 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
     return 'T01';
   });
 
-  const activeOrderStorageKey = `rasoraa_active_order_${table}`;
+  const activeOrderStorageKey = online ? 'rasoraa_active_order_online' : `rasoraa_active_order_${table}`;
 
   // Menu & Cart state
   const [menu, setMenu] = useState<MenuCategory[]>([]);
@@ -153,6 +153,11 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
+  const [deliveryLine1, setDeliveryLine1] = useState('');
+  const [deliveryLine2, setDeliveryLine2] = useState('');
+  const [deliveryLandmark, setDeliveryLandmark] = useState('');
+  const [deliveryCity, setDeliveryCity] = useState('Puducherry');
+  const [deliveryPostalCode, setDeliveryPostalCode] = useState('605001');
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [previewItem, setPreviewItem] = useState<{ item: MenuItem; category: string } | null>(null);
@@ -302,6 +307,10 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
   async function placeOrder(event: React.FormEvent) {
     event.preventDefault();
     if (submitting || cart.length === 0) return;
+    if (online && (!deliveryLine1.trim() || !deliveryCity.trim() || !deliveryPostalCode.trim())) {
+      setNotice('Please enter your delivery street address, city, and pincode.');
+      return;
+    }
     setSubmitting(true);
     setNotice('');
     try {
@@ -309,12 +318,25 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
         method: 'POST',
         headers: { 'Idempotency-Key': crypto.randomUUID() },
         body: JSON.stringify({
-          channel: 'DINE_IN_QR',
-          paymentMethod: 'AT_RESTAURANT',
+          channel: online ? 'ONLINE_DELIVERY' : 'DINE_IN_QR',
+          paymentMethod: online ? 'ON_DELIVERY' : 'AT_RESTAURANT',
           customerName: name.trim(),
           customerPhone: phone.trim(),
           ...(email.trim() ? { customerEmail: email.trim() } : {}),
-          tableCode: table,
+          ...(online
+            ? {
+                deliveryAddress: {
+                  recipient: name.trim(),
+                  phone: phone.trim(),
+                  line1: deliveryLine1.trim(),
+                  ...(deliveryLine2.trim() ? { line2: deliveryLine2.trim() } : {}),
+                  ...(deliveryLandmark.trim() ? { landmark: deliveryLandmark.trim() } : {}),
+                  city: deliveryCity.trim(),
+                  state: 'Puducherry',
+                  postalCode: deliveryPostalCode.trim(),
+                },
+              }
+            : { tableCode: table }),
           items: cart.map(({ id, quantity }) => ({ menuItemId: id, quantity })),
         }),
       });
@@ -408,7 +430,7 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#174f31]/30 bg-[#e7f2e8] px-3 py-1.5 text-xs font-semibold text-[#174f31]">
               <span className="h-2 w-2 rounded-full bg-[#174f31]" />
-              Table {table}
+              {online ? 'Home Delivery' : `Table ${table}`}
             </span>
 
             {activeOrder && (
@@ -431,10 +453,12 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
           <span>39, Ambalathadayar Madam St, Heritage Town, Puducherry, 605001</span>
         </div>
         <h1 className="mt-3 font-serif text-3xl leading-tight sm:text-4xl">
-          {online ? 'Order online' : `Menu for Table ${table}`}
+          {online ? 'Order Online · Doorstep Delivery' : `Menu for Table ${table}`}
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-[#596052]">
-          Add dishes to your cart and place your order directly to the kitchen. Pay easily with PhonePe after your meal.
+          {online
+            ? 'Browse our 100% pure vegetarian menu, enter your delivery address, and track your order live from kitchen to doorstep.'
+            : 'Add dishes to your cart and place your order directly to the kitchen. Pay easily with PhonePe after your meal.'}
         </p>
 
         {/* Live Kitchen Order Tracker & Ready-for-Serving Notification */}
@@ -475,13 +499,15 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
 
                 <div>
                   <p className="text-xs font-bold uppercase tracking-wider text-[#174f31]">
-                    {activeOrder.orderNumber} · Table {activeOrder.table?.code || table}
+                    {activeOrder.orderNumber} · {online ? 'Home Delivery' : `Table ${activeOrder.table?.code || table}`}
                   </p>
                   <p className="mt-0.5 font-serif text-lg font-semibold text-[#26352b]">
                     {activeOrder.paymentStatus === 'PAID'
                       ? 'Bill Paid via PhonePe — Thank You!'
                       : isReadyToServe
-                      ? 'Your items are cooked and ready for serving!'
+                      ? online
+                        ? 'Your order is packed and ready for dispatch!'
+                        : 'Your items are cooked and ready for serving!'
                       : isPreparing
                       ? 'Chef is preparing your order…'
                       : activeOrder.status === 'CONFIRMED'
@@ -843,30 +869,91 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
                 />
               </label>
 
-              {!validParamTable && (
-                <label className="block text-xs font-semibold">
-                  Table number
-                  <select
-                    value={table}
-                    onChange={(e) => {
-                      const next = e.target.value;
-                      setTable(next);
-                      try {
-                        sessionStorage.setItem(TABLE_STORAGE_KEY, next);
-                      } catch {}
-                    }}
-                    className="mt-1.5 w-full rounded-xl border border-[#d9cba9] bg-white px-3 py-3 text-sm"
-                  >
-                    {Array.from({ length: 12 }, (_, idx) => {
-                      const code = `T${String(idx + 1).padStart(2, '0')}`;
-                      return (
-                        <option key={code} value={code}>
-                          Table {code}
-                        </option>
-                      );
-                    })}
-                  </select>
-                </label>
+              {online ? (
+                <div className="space-y-3 rounded-2xl border border-[#d9cba9] bg-[#f3ecd9]/70 p-3.5">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#174f31]">
+                    Delivery Address (Puducherry)
+                  </p>
+                  <label className="block text-xs font-semibold">
+                    House / Flat / Street Address *
+                    <input
+                      required
+                      value={deliveryLine1}
+                      onChange={(e) => setDeliveryLine1(e.target.value)}
+                      className="mt-1 w-full rounded-xl border border-[#d9cba9] bg-white px-3 py-2.5 text-sm"
+                      placeholder="No. 14, Mission Street"
+                    />
+                  </label>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <label className="block text-xs font-semibold">
+                      Area / Apartment
+                      <input
+                        value={deliveryLine2}
+                        onChange={(e) => setDeliveryLine2(e.target.value)}
+                        className="mt-1 w-full rounded-xl border border-[#d9cba9] bg-white px-3 py-2.5 text-sm"
+                        placeholder="White Town"
+                      />
+                    </label>
+                    <label className="block text-xs font-semibold">
+                      Landmark
+                      <input
+                        value={deliveryLandmark}
+                        onChange={(e) => setDeliveryLandmark(e.target.value)}
+                        className="mt-1 w-full rounded-xl border border-[#d9cba9] bg-white px-3 py-2.5 text-sm"
+                        placeholder="Near Bharathi Park"
+                      />
+                    </label>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <label className="block text-xs font-semibold">
+                      City *
+                      <input
+                        required
+                        value={deliveryCity}
+                        onChange={(e) => setDeliveryCity(e.target.value)}
+                        className="mt-1 w-full rounded-xl border border-[#d9cba9] bg-white px-3 py-2.5 text-sm"
+                      />
+                    </label>
+                    <label className="block text-xs font-semibold">
+                      Pincode *
+                      <input
+                        required
+                        inputMode="numeric"
+                        maxLength={6}
+                        value={deliveryPostalCode}
+                        onChange={(e) => setDeliveryPostalCode(e.target.value.replace(/\D/g, ''))}
+                        className="mt-1 w-full rounded-xl border border-[#d9cba9] bg-white px-3 py-2.5 text-sm"
+                        placeholder="605001"
+                      />
+                    </label>
+                  </div>
+                </div>
+              ) : (
+                !validParamTable && (
+                  <label className="block text-xs font-semibold">
+                    Table number
+                    <select
+                      value={table}
+                      onChange={(e) => {
+                        const next = e.target.value;
+                        setTable(next);
+                        try {
+                          sessionStorage.setItem(TABLE_STORAGE_KEY, next);
+                        } catch {}
+                      }}
+                      className="mt-1.5 w-full rounded-xl border border-[#d9cba9] bg-white px-3 py-3 text-sm"
+                    >
+                      {Array.from({ length: 12 }, (_, idx) => {
+                        const code = `T${String(idx + 1).padStart(2, '0')}`;
+                        return (
+                          <option key={code} value={code}>
+                            Table {code}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </label>
+                )
               )}
 
               {notice && (
@@ -880,10 +967,12 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
                 disabled={submitting || !cart.length}
                 className="w-full rounded-xl bg-[#174f31] px-4 py-3.5 text-sm font-bold text-white disabled:opacity-50"
               >
-                {submitting ? 'Sending to Kitchen…' : 'Place Order'}
+                {submitting ? 'Sending to Kitchen…' : online ? 'Place Delivery Order' : 'Place Order'}
               </button>
               <p className="text-center text-[11px] text-[#6c6c5b]">
-                {`You will be notified when Table ${table}'s order is cooked and ready, and can pay via PhonePe after dining.`}
+                {online
+                  ? 'Pay on delivery via Cash or UPI. Track your order status live from kitchen to doorstep.'
+                  : `You will be notified when Table ${table}'s order is cooked and ready, and can pay via PhonePe after dining.`}
               </p>
             </form>
           </section>
