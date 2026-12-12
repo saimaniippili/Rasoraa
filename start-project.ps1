@@ -71,7 +71,7 @@ try {
 }
 
 Write-Host 'Applying database migrations...'
-Invoke-Npm -WorkingDirectory $backendDir -NpmArguments @('run', 'db:migrate', '--', '--name', 'init')
+Invoke-Npm -WorkingDirectory $backendDir -NpmArguments @('run', 'db:migrate')
 
 Push-Location $backendDir
 try {
