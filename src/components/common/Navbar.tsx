@@ -53,6 +53,7 @@ export const Navbar: React.FC = () => {
     { name: 'About Us', path: '/#about' },
     { name: 'Menu', path: '/#menu' },
     { name: 'Gallery', path: '/#gallery' },
+    { name: 'Offers & Groups', path: '/offers' },
     { name: 'Contact', path: '/#contact' },
   ];
 

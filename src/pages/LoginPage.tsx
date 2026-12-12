@@ -1,5 +1,5 @@
 ﻿import React, { useState } from 'react';
-import { CheckCircle2, Mail, Phone, User } from 'lucide-react';
+import { CheckCircle2, Facebook, Mail, Phone, User } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { RESTAURANT_CONFIG } from '../config/restaurant.config';
 import { Button } from '../components/common/Button';
@@ -294,6 +294,15 @@ export const LoginPage: React.FC = () => {
                   Change {authMethod === 'email' ? 'email address' : 'phone number'}
                 </button>
               )}
+              <a
+                href={RESTAURANT_CONFIG.social.facebookUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-6 inline-flex w-full items-center justify-center gap-2 border-t border-[#d5c7a6] pt-5 text-sm font-medium text-[#1b512d] hover:underline"
+              >
+                <Facebook className="h-4 w-4" aria-hidden="true" />
+                Visit us on Facebook
+              </a>
             </>
           )}
         </section>

@@ -96,9 +96,7 @@ export const LocationContactSection: React.FC = () => {
                   <Clock className="w-5 h-5 text-teal-600 shrink-0 mt-0.5" />
                   <div>
                     <div className="font-bold text-slate-900">Service Hours</div>
-                    <div className="text-slate-600">Lunch: {activeBranch.hours.lunch}</div>
-                    <div className="text-slate-600">Dinner: {activeBranch.hours.dinner}</div>
-                    <div className="text-slate-600">Weekends: {activeBranch.hours.weekend}</div>
+                    <div className="text-slate-600">Daily: {activeBranch.hours.daily}</div>
                   </div>
                 </div>
               </div>

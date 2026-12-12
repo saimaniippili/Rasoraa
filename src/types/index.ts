@@ -24,9 +24,7 @@ export interface Branch {
   phone: string;
   email: string;
   hours: {
-    lunch: string;
-    dinner: string;
-    weekend?: string;
+    daily: string;
   };
   image: string;
   features: string[];

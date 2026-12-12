@@ -61,7 +61,9 @@ export const Footer: React.FC = () => {
                 <Instagram className="w-4 h-4" />
               </a>
               <a
-                href="#facebook"
+                href={RESTAURANT_CONFIG.social.facebookUrl}
+                target="_blank"
+                rel="noopener noreferrer"
                 aria-label="Facebook"
                 className="w-9 h-9 rounded-full bg-slate-900 border border-slate-700 flex items-center justify-center text-slate-300 hover:text-white hover:border-emerald-500 hover:bg-emerald-600 transition-all"
               >
@@ -89,6 +91,11 @@ export const Footer: React.FC = () => {
               <li>
                 <Link to="/story" className="hover:text-white transition-colors">
                   Our Story
+                </Link>
+              </li>
+              <li>
+                <Link to="/offers" className="hover:text-white transition-colors">
+                  Offers &amp; Group Dining
                 </Link>
               </li>
               <li>
@@ -132,7 +139,7 @@ export const Footer: React.FC = () => {
               </div>
               <div className="flex items-center space-x-2.5">
                 <Clock className="w-4 h-4 text-amber-400 shrink-0" />
-                <span className="text-slate-400 text-xs">Daily: 12:00 PM – 11:30 PM</span>
+                <span className="text-slate-400 text-xs">Daily: {RESTAURANT_CONFIG.branches[0].hours.daily}</span>
               </div>
             </div>
           </div>

@@ -9,6 +9,9 @@ export const RESTAURANT_CONFIG = {
     shortPhilosophy: "At Rasoraa, good food brings people together. Enjoy a wide choice of vegetarian food, discover different flavours and share a meal with family and friends.",
     foundingYear: "2018",
   },
+  social: {
+    facebookUrl: 'https://www.facebook.com/profile.php?id=61597346430250&rdid=54ReVqaFRsN5siwP&share_url=https%3A%2F%2Fwww.facebook.com%2Fshare%2F19CR5uqBYK%2F#',
+  },
 
   branches: [
     {
@@ -21,9 +24,7 @@ export const RESTAURANT_CONFIG = {
       phone: '+91 94845 94845',
       email: 'rajan@rasoraa.com',
       hours: {
-        lunch: 'To be confirmed',
-        dinner: 'To be confirmed',
-        weekend: 'To be confirmed',
+        daily: '12:00 PM – 11:00 PM',
       },
       image: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1200&q=80',
       features: ['Multi-cuisine vegetarian dining', 'Jain options: confirm with the team', 'White Town, Puducherry'],

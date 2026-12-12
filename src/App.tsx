@@ -13,6 +13,7 @@ const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((m) => ({ de
 const QRMenuOrderPage = lazy(() => import('./pages/QRMenuOrderPage').then((m) => ({ default: m.QRMenuOrderPage })));
 const TableQrCodesPage = lazy(() => import('./pages/TableQrCodesPage').then((m) => ({ default: m.TableQrCodesPage })));
 const StaffPage = lazy(() => import('./pages/StaffPage').then((m) => ({ default: m.StaffPage })));
+const OffersPage = lazy(() => import('./pages/OffersPage').then((m) => ({ default: m.OffersPage })));
 
 const RouteFallback: React.FC = () => (
   <div className="flex min-h-screen items-center justify-center bg-[#e4d9bc] text-[#26352b]">
@@ -69,6 +70,7 @@ export const App: React.FC = () => {
         <Route element={<InnerPageLayout />}>
           <Route path="/menu" element={<MenuPage />} />
           <Route path="/story" element={<StoryPage />} />
+          <Route path="/offers" element={<OffersPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>

@@ -326,20 +326,13 @@ export const ContactPage: React.FC = () => {
               />
             </div>
 
-            <div className="pt-4 border-t border-slate-100 grid grid-cols-2 gap-4 text-xs font-sans">
+            <div className="pt-4 border-t border-slate-100 text-xs font-sans">
               <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
                 <div className="text-slate-500 mb-1 flex items-center space-x-1">
                   <Clock className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Lunch Hours</span>
+                  <span>Daily Opening Hours</span>
                 </div>
-                <span className="font-bold text-slate-900">{activeBranch.hours.lunch}</span>
-              </div>
-              <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
-                <div className="text-slate-500 mb-1 flex items-center space-x-1">
-                  <Clock className="w-3.5 h-3.5 text-amber-600" />
-                  <span>Dinner Hours</span>
-                </div>
-                <span className="font-bold text-slate-900">{activeBranch.hours.dinner}</span>
+                <span className="font-bold text-slate-900">{activeBranch.hours.daily}</span>
               </div>
             </div>
           </div>

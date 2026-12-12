@@ -26,6 +26,7 @@ import { CulinaryTimeCapsule } from './philosophy/CulinaryTimeCapsule';
 import { MenuItem, OFFICIAL_DISHES } from '../data/menuData';
 import { apiRequest } from '../lib/api';
 import { OtpAuthModal, type AuthUser } from './auth/OtpAuthModal';
+import { RESTAURANT_CONFIG } from '../config/restaurant.config';
 
 /* â”€â”€â”€ Visual Chronicles (Gallery) â”€â”€â”€ */
 const GALLERY_ITEMS: CoverFlowItem[] = [
@@ -711,13 +712,9 @@ export const RasoraaExperience: React.FC = () => {
                   <Phone size={14} /> {activeSanctuary.phone}
                 </a>
                 <div className="mt-4 grid grid-cols-2 gap-3 border-t border-[#e0d4b8] pt-4 text-[11px]">
-                  <div className="rounded-xl border border-[#d5c7a6] bg-[#e9dfc7] p-3">
-                    <span className="block text-[#596258]">Lunch Hours</span>
-                    <strong className="mt-1 block text-[#26352b]">To be confirmed</strong>
-                  </div>
-                  <div className="rounded-xl border border-[#d5c7a6] bg-[#e9dfc7] p-3">
-                    <span className="block text-[#596258]">Dinner Hours</span>
-                    <strong className="mt-1 block text-[#26352b]">To be confirmed</strong>
+                  <div className="col-span-2 rounded-xl border border-[#d5c7a6] bg-[#e9dfc7] p-3">
+                    <span className="block text-[#596258]">Daily Opening Hours</span>
+                    <strong className="mt-1 block text-[#26352b]">{RESTAURANT_CONFIG.branches[0].hours.daily}</strong>
                   </div>
                 </div>
               </div>
@@ -1071,7 +1068,7 @@ export const RasoraaExperience: React.FC = () => {
               {/* Verified Social Channels */}
               <div className="pt-2 flex items-center gap-3">
                 <a
-                  href="https://facebook.com"
+                  href={RESTAURANT_CONFIG.social.facebookUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-9 h-9 rounded-full border border-white/10 bg-white/[0.03] flex items-center justify-center text-neutral-300 hover:text-white hover:bg-[#1877F2] hover:border-[#1877F2] transition-all"
@@ -1126,7 +1123,7 @@ export const RasoraaExperience: React.FC = () => {
                 Concierge &amp; Reservations
               </h4>
               <ul className="space-y-2 text-xs font-light text-neutral-400">
-                <li>Business hours: To be confirmed</li>
+                <li>Business hours: Daily {RESTAURANT_CONFIG.branches[0].hours.daily}</li>
                 <li>
                   <a href="tel:+919484594845" className="text-[#C5A880] hover:underline font-mono">
                     +91 94845 94845
