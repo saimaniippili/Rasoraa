@@ -1,11 +1,15 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { DeliveryStatus, OrderStatus, PaymentStatus } from '@prisma/client';
+import { EmailService } from '../notifications/email.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { DEFAULT_TAX_RULES, formatInvoiceNumber } from '../orders/billing.utils.js';
 
 @Injectable()
 export class RiderService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly emailService: EmailService,
+  ) {}
 
   async getProfileAndAssignments(userId: string) {
     const partner = await this.prisma.deliveryPartner.findUnique({
@@ -58,7 +62,7 @@ export class RiderService {
   async confirmPickup(userId: string, assignmentId: string) {
     const { assignment } = await this.verifyOwnership(userId, assignmentId);
     const now = new Date();
-    return this.prisma.$transaction(async (tx) => {
+    const completedAssignment = await this.prisma.$transaction(async (tx) => {
       const updated = await tx.deliveryAssignment.update({
         where: { id: assignment.id },
         data: { status: DeliveryStatus.PICKED_UP, pickedUpAt: now },
@@ -81,6 +85,30 @@ export class RiderService {
       });
       return updated;
     });
+
+    const fullOrder = await this.prisma.order.findUnique({
+      where: { id: assignment.orderId },
+      include: { items: true, invoice: true, user: { select: { email: true } } },
+    });
+    const toEmail = fullOrder?.customerEmail || fullOrder?.user?.email;
+    if (fullOrder && toEmail) {
+      this.emailService
+        .sendThankYouAndReceipt({
+          toEmail,
+          customerName: fullOrder.customerName,
+          orderNumber: fullOrder.orderNumber,
+          invoiceNumber: fullOrder.invoice?.invoiceNumber,
+          subtotalPaise: fullOrder.subtotalPaise,
+          cgstPaise: fullOrder.cgstPaise,
+          sgstPaise: fullOrder.sgstPaise,
+          totalPaise: fullOrder.totalPaise,
+          paymentMethod: fullOrder.paymentMethod,
+          items: fullOrder.items,
+        })
+        .catch(() => undefined);
+    }
+
+    return completedAssignment;
   }
 
   async confirmDelivery(userId: string, assignmentId: string, codCollectedPaise?: number) {
@@ -89,7 +117,7 @@ export class RiderService {
     const isCod = assignment.order.paymentMethod === 'ON_DELIVERY';
     const collected = isCod ? (codCollectedPaise ?? assignment.order.totalPaise) : 0;
 
-    return this.prisma.$transaction(async (tx) => {
+    const completedAssignment = await this.prisma.$transaction(async (tx) => {
       const updated = await tx.deliveryAssignment.update({
         where: { id: assignment.id },
         data: {
@@ -156,6 +184,30 @@ export class RiderService {
       }
       return updated;
     });
+
+    const fullOrder = await this.prisma.order.findUnique({
+      where: { id: assignment.orderId },
+      include: { items: true, invoice: true, user: { select: { email: true } } },
+    });
+    const toEmail = fullOrder?.customerEmail || fullOrder?.user?.email;
+    if (fullOrder && toEmail) {
+      this.emailService
+        .sendThankYouAndReceipt({
+          toEmail,
+          customerName: fullOrder.customerName,
+          orderNumber: fullOrder.orderNumber,
+          invoiceNumber: fullOrder.invoice?.invoiceNumber,
+          subtotalPaise: fullOrder.subtotalPaise,
+          cgstPaise: fullOrder.cgstPaise,
+          sgstPaise: fullOrder.sgstPaise,
+          totalPaise: fullOrder.totalPaise,
+          paymentMethod: fullOrder.paymentMethod,
+          items: fullOrder.items,
+        })
+        .catch(() => undefined);
+    }
+
+    return completedAssignment;
   }
 
   async markFailed(userId: string, assignmentId: string, reason?: string) {
@@ -163,7 +215,7 @@ export class RiderService {
       throw new BadRequestException('Please provide a reason why the delivery failed.');
     }
     const { assignment } = await this.verifyOwnership(userId, assignmentId);
-    return this.prisma.$transaction(async (tx) => {
+    const completedAssignment = await this.prisma.$transaction(async (tx) => {
       const updated = await tx.deliveryAssignment.update({
         where: { id: assignment.id },
         data: { status: DeliveryStatus.FAILED, failedReason: reason.trim() },
@@ -186,5 +238,29 @@ export class RiderService {
       });
       return updated;
     });
+
+    const fullOrder = await this.prisma.order.findUnique({
+      where: { id: assignment.orderId },
+      include: { items: true, invoice: true, user: { select: { email: true } } },
+    });
+    const toEmail = fullOrder?.customerEmail || fullOrder?.user?.email;
+    if (fullOrder && toEmail) {
+      this.emailService
+        .sendThankYouAndReceipt({
+          toEmail,
+          customerName: fullOrder.customerName,
+          orderNumber: fullOrder.orderNumber,
+          invoiceNumber: fullOrder.invoice?.invoiceNumber,
+          subtotalPaise: fullOrder.subtotalPaise,
+          cgstPaise: fullOrder.cgstPaise,
+          sgstPaise: fullOrder.sgstPaise,
+          totalPaise: fullOrder.totalPaise,
+          paymentMethod: fullOrder.paymentMethod,
+          items: fullOrder.items,
+        })
+        .catch(() => undefined);
+    }
+
+    return completedAssignment;
   }
 }

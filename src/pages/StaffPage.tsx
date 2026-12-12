@@ -132,7 +132,47 @@ type ShowcaseCard = {
   sortOrder: number;
 };
 
-const orderStatuses = ['CONFIRMED', 'PREPARING', 'READY', 'PACKED', 'OUT_FOR_DELIVERY', 'COMPLETED', 'REJECTED', 'DELIVERY_FAILED', 'CANCELLED'];
+const deliveryOrderStatusOptions: { value: string; label: string }[] = [
+  { value: 'CONFIRMED', label: 'Accepted' },
+  { value: 'PREPARING', label: 'Preparing' },
+  { value: 'PACKED', label: 'Packed' },
+  { value: 'OUT_FOR_DELIVERY', label: 'On the Way' },
+  { value: 'COMPLETED', label: 'Delivered' },
+  { value: 'CANCELLED', label: 'Cancelled' },
+];
+
+const dineInOrderStatusOptions: { value: string; label: string }[] = [
+  { value: 'CONFIRMED', label: 'Accepted' },
+  { value: 'PREPARING', label: 'Preparing' },
+  { value: 'READY', label: 'Ready to Serve' },
+  { value: 'COMPLETED', label: 'Completed' },
+  { value: 'CANCELLED', label: 'Cancelled' },
+];
+
+function formatOrderStatusLabel(status: string, channel?: string): string {
+  if (channel === 'ONLINE_DELIVERY') {
+    const map: Record<string, string> = {
+      CREATED: 'Placed',
+      CONFIRMED: 'Accepted',
+      PREPARING: 'Preparing',
+      READY: 'Packed',
+      PACKED: 'Packed',
+      OUT_FOR_DELIVERY: 'On the Way',
+      COMPLETED: 'Delivered',
+      CANCELLED: 'Cancelled',
+    };
+    return map[status] || status.replace(/_/g, ' ');
+  }
+  const dineInMap: Record<string, string> = {
+    CREATED: 'Placed',
+    CONFIRMED: 'Accepted',
+    PREPARING: 'Preparing',
+    READY: 'Ready to Serve',
+    COMPLETED: 'Completed',
+    CANCELLED: 'Cancelled',
+  };
+  return dineInMap[status] || status.replace(/_/g, ' ');
+}
 const reservationStatuses = ['CONFIRMED', 'SEATED', 'COMPLETED', 'CANCELLED', 'NO_SHOW'];
 
 async function readImageAsDataUrl(file: File): Promise<string> {
@@ -322,6 +362,28 @@ export const StaffPage: React.FC = () => {
     void load();
   }, []);
 
+  // Unlock Web Audio on first user interaction so order chimes play immediately
+  useEffect(() => {
+    const unlockAudio = () => {
+      try {
+        const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!audioCtxRef.current) {
+          audioCtxRef.current = new AudioCtx();
+        }
+        if (audioCtxRef.current.state === 'suspended') {
+          void audioCtxRef.current.resume();
+        }
+      } catch {}
+    };
+    window.addEventListener('pointerdown', unlockAudio, { passive: true });
+    window.addEventListener('keydown', unlockAudio, { passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlockAudio);
+      window.removeEventListener('keydown', unlockAudio);
+    };
+  }, []);
+
   useEffect(() => {
     if (!authorized) return;
     const pollOrders = async () => {
@@ -333,6 +395,7 @@ export const StaffPage: React.FC = () => {
           if (newOrders.length > 0) {
             if (soundEnabled) {
               playNewOrderChime();
+              window.setTimeout(() => playNewOrderChime(), 550);
             }
             setNotice(`New order received (${newOrders.map((o) => o.orderNumber).join(', ')})`);
           }
@@ -345,7 +408,7 @@ export const StaffPage: React.FC = () => {
     };
     const timer = window.setInterval(() => {
       void pollOrders();
-    }, 5000);
+    }, 2500);
     return () => window.clearInterval(timer);
   }, [authorized, soundEnabled]);
 
@@ -1073,7 +1136,7 @@ export const StaffPage: React.FC = () => {
                           <span>PDF</span>
                         </button>
                         <span className="text-xs font-bold tracking-wide">
-                          {order.status.replace(/_/g, ' ')}
+                          {formatOrderStatusLabel(order.status, order.channel)}
                         </span>
                       </div>
 
@@ -1090,8 +1153,13 @@ export const StaffPage: React.FC = () => {
                         <option value="" disabled>
                           Change status
                         </option>
-                        {orderStatuses.map((status) => (
-                          <option key={status}>{status}</option>
+                        {(order.channel === 'ONLINE_DELIVERY'
+                          ? deliveryOrderStatusOptions
+                          : dineInOrderStatusOptions
+                        ).map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
                         ))}
                       </select>
 

@@ -1,5 +1,6 @@
 ﻿import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { DeliveryStatus, MenuGroup, OrderStatus, PaymentStatus, ReservationStatus } from '@prisma/client';
+import { EmailService } from '../notifications/email.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { DEFAULT_TAX_RULES, formatInvoiceNumber } from '../orders/billing.utils.js';
 import {
@@ -76,7 +77,10 @@ const allowedOrderTransitions: Record<OrderStatus, OrderStatus[]> = {
 
 @Injectable()
 export class StaffService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly emailService: EmailService,
+  ) {}
 
   listOrders(status?: OrderStatus) {
     return this.prisma.order.findMany({
@@ -102,11 +106,17 @@ export class StaffService {
       throw new BadRequestException('That order status transition is not allowed.');
     }
 
-    return this.prisma.$transaction(async (transaction) => {
+    const updatedOrder = await this.prisma.$transaction(async (transaction) => {
       const order = await transaction.order.update({
         where: { id: orderId },
         data: { status: dto.status },
-        include: { items: true, table: true, delivery: true },
+        include: {
+          items: true,
+          table: true,
+          delivery: true,
+          invoice: true,
+          user: { select: { email: true } },
+        },
       });
       await transaction.orderStatusHistory.create({
         data: { orderId, status: dto.status, note: dto.note?.trim(), changedById: staffId },
@@ -126,6 +136,29 @@ export class StaffService {
       }
       return order;
     });
+
+    if (dto.status === OrderStatus.COMPLETED) {
+      const toEmail = updatedOrder.customerEmail || updatedOrder.user?.email;
+      if (toEmail) {
+        this.emailService
+          .sendThankYouAndReceipt({
+            toEmail,
+            customerName: updatedOrder.customerName,
+            orderNumber: updatedOrder.orderNumber,
+            invoiceNumber: updatedOrder.invoice?.invoiceNumber,
+            tableCode: updatedOrder.table?.code,
+            subtotalPaise: updatedOrder.subtotalPaise,
+            cgstPaise: updatedOrder.cgstPaise,
+            sgstPaise: updatedOrder.sgstPaise,
+            totalPaise: updatedOrder.totalPaise,
+            paymentMethod: updatedOrder.paymentMethod,
+            items: updatedOrder.items,
+          })
+          .catch(() => undefined);
+      }
+    }
+
+    return updatedOrder;
   }
 
   listReservations(date?: string) {

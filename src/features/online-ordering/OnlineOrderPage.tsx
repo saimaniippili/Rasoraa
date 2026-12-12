@@ -612,7 +612,7 @@ export const OnlineOrderPage: React.FC = () => {
             />
           </div>
 
-          <div className="flex gap-2 overflow-x-auto pb-1">
+          <div className="flex flex-wrap gap-2">
             {['All', ...menu.map((c) => c.name)].map((catName) => (
               <button
                 key={catName}
@@ -645,7 +645,10 @@ export const OnlineOrderPage: React.FC = () => {
                   {cat.name}
                 </h2>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  {cat.items.map((item) => (
+                  {cat.items.map((item) => {
+                    const matchingLines = cart.filter((l) => l.menuItemId === item.id);
+                    const qtyInCart = matchingLines.reduce((s, l) => s + l.quantity, 0);
+                    return (
                     <div
                       key={item.id}
                       className={`flex items-center justify-between gap-3 rounded-2xl border border-[#d5c7a6] bg-[#f8f3e5] p-3.5 ${
@@ -682,6 +685,32 @@ export const OnlineOrderPage: React.FC = () => {
                           <span className="rounded-lg bg-neutral-200 px-2.5 py-1 text-[10px] font-bold uppercase text-neutral-600">
                             Out of Stock
                           </span>
+                        ) : qtyInCart > 0 ? (
+                          <div className="inline-flex items-center gap-2 rounded-xl border border-[#174f31] bg-[#174f31] px-2 py-1 text-white shadow-sm">
+                            <button
+                              type="button"
+                              onClick={() => changeCartQty(matchingLines[matchingLines.length - 1].cartKey, -1)}
+                              aria-label={`Remove one ${item.name}`}
+                              className="rounded-md p-1 hover:bg-white/15"
+                            >
+                              <Minus size={13} />
+                            </button>
+                            <span className="min-w-[16px] text-center text-xs font-bold">{qtyInCart}</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (item.optionGroups && item.optionGroups.length > 0) {
+                                  openAddOrCustomize(item, cat.name);
+                                } else {
+                                  changeCartQty(matchingLines[0].cartKey, 1);
+                                }
+                              }}
+                              aria-label={`Add one ${item.name}`}
+                              className="rounded-md p-1 hover:bg-white/15"
+                            >
+                              <Plus size={13} />
+                            </button>
+                          </div>
                         ) : (
                           <button
                             type="button"
@@ -693,7 +722,8 @@ export const OnlineOrderPage: React.FC = () => {
                         )}
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             ))}

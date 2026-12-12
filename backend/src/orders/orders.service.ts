@@ -582,7 +582,7 @@ export class OrdersService {
       where: { id: orderId },
       include: { items: true, table: true, invoice: true, user: { select: { email: true } } },
     });
-    if (fullOrder) {
+    if (fullOrder && (fullOrder.channel !== 'ONLINE_DELIVERY' || fullOrder.status === OrderStatus.COMPLETED)) {
       void this.trySendReceiptEmail(fullOrder, 'PHONEPE');
     }
     return completed;
