@@ -1,5 +1,5 @@
 ﻿import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Minus,
   Plus,
@@ -395,15 +395,15 @@ export const QRMenuOrderPage: React.FC<Props> = ({ online = false }) => {
       {/* Sticky Header */}
       <header className="sticky top-0 z-30 border-b border-[#d9cba9] bg-[#f5f0e2]/95 px-4 py-3 backdrop-blur-md">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <img src="/logo.png" alt="RASORAA" className="h-11 w-14 object-contain" />
+          <Link to="/" aria-label="Go to RASORAA home page" className="group flex items-center gap-3">
+            <img src="/logo.png" alt="RASORAA" className="h-11 w-14 object-contain transition-transform duration-200 group-hover:scale-105" />
             <div>
-              <p className="font-serif text-lg tracking-[0.14em]">RASORAA</p>
+              <p className="font-serif text-lg tracking-[0.14em] transition-colors group-hover:text-[#174f31]">RASORAA</p>
               <p className="text-[10px] uppercase tracking-[0.12em] text-[#756548]">
                 Pure vegetarian dining
               </p>
             </div>
-          </div>
+          </Link>
 
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#174f31]/30 bg-[#e7f2e8] px-3 py-1.5 text-xs font-semibold text-[#174f31]">
