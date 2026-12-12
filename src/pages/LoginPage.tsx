@@ -1,5 +1,5 @@
 ﻿import React, { useState } from 'react';
-import { CheckCircle2, Mail, Phone, User } from 'lucide-react';
+import { CheckCircle2, Mail, User } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { RESTAURANT_CONFIG } from '../config/restaurant.config';
 import { Button } from '../components/common/Button';
@@ -14,10 +14,10 @@ export const LoginPage: React.FC = () => {
   const registeredTable = /^[A-Za-z0-9-]{1,16}$/.test(tableParam)
     ? tableParam.toUpperCase()
     : sessionStorage.getItem('rasoraa_table_code') || '';
-  const [authMethod, setAuthMethod] = useState<'email' | 'phone'>('email');
+  const [authMethod] = useState<'email'>('email');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
-  const [phoneNumber, setPhoneNumber] = useState('');
+  const [phoneNumber] = useState('');
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [authSuccess, setAuthSuccess] = useState(false);
@@ -156,40 +156,9 @@ export const LoginPage: React.FC = () => {
               <div className="mb-6 text-center">
                 <h1 className="font-serif text-2xl font-semibold text-[#26352b]">Guest Sign In / Sign Up</h1>
                 <p className="mt-1 text-sm text-[#596258]">
-                  Verify your email or mobile number with a one-time code.
+                  Verify your email address with a one-time code.
                 </p>
               </div>
-
-              {!otpSent && (
-                <div className="mb-5 grid grid-cols-2 gap-2 rounded-xl border border-[#d5c7a6] bg-[#efe5cc] p-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthMethod('email');
-                      setOtpError('');
-                    }}
-                    className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-colors ${
-                      authMethod === 'email' ? 'bg-[#1b512d] text-[#f8f3e5]' : 'text-[#26352b]'
-                    }`}
-                  >
-                    <Mail className="h-3.5 w-3.5" />
-                    <span>Email OTP</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthMethod('phone');
-                      setOtpError('');
-                    }}
-                    className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-colors ${
-                      authMethod === 'phone' ? 'bg-[#1b512d] text-[#f8f3e5]' : 'text-[#26352b]'
-                    }`}
-                  >
-                    <Phone className="h-3.5 w-3.5" />
-                    <span>Mobile SMS</span>
-                  </button>
-                </div>
-              )}
 
               <form onSubmit={otpSent ? handleSignIn : handleSendOtp} className="space-y-4">
                 {!otpSent && (
@@ -211,48 +180,25 @@ export const LoginPage: React.FC = () => {
                   </div>
                 )}
 
-                {authMethod === 'email' ? (
-                  <div>
-                    <label htmlFor="guest-email" className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#354339]">
-                      Email address
-                    </label>
-                    <div className="relative">
-                      <Mail className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8e6c3c]" />
-                      <input
-                        id="guest-email"
-                        type="email"
-                        autoComplete="email"
-                        readOnly={otpSent}
-                        required
-                        value={email}
-                        onChange={(event) => setEmail(event.target.value)}
-                        placeholder="you@example.com"
-                        className="w-full rounded-xl border border-[#d5c7a6] bg-[#efe5cc] py-3 pl-11 pr-4 text-sm text-[#26352b] placeholder:text-[#77796f] focus:border-[#1b512d] focus:bg-[#fdfaf1] focus:outline-none"
-                      />
-                    </div>
+                <div>
+                  <label htmlFor="guest-email" className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#354339]">
+                    Email address
+                  </label>
+                  <div className="relative">
+                    <Mail className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8e6c3c]" />
+                    <input
+                      id="guest-email"
+                      type="email"
+                      autoComplete="email"
+                      readOnly={otpSent}
+                      required
+                      value={email}
+                      onChange={(event) => setEmail(event.target.value)}
+                      placeholder="you@example.com"
+                      className="w-full rounded-xl border border-[#d5c7a6] bg-[#efe5cc] py-3 pl-11 pr-4 text-sm text-[#26352b] placeholder:text-[#77796f] focus:border-[#1b512d] focus:bg-[#fdfaf1] focus:outline-none"
+                    />
                   </div>
-                ) : (
-                  <div>
-                    <label htmlFor="phone-number" className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#354339]">
-                      Phone number
-                    </label>
-                    <div className="relative">
-                      <Phone className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8e6c3c]" />
-                      <input
-                        id="phone-number"
-                        type="tel"
-                        inputMode="tel"
-                        autoComplete="tel"
-                        readOnly={otpSent}
-                        required
-                        value={phoneNumber}
-                        onChange={(event) => setPhoneNumber(event.target.value)}
-                        placeholder="+91 98765 43210"
-                        className="w-full rounded-xl border border-[#d5c7a6] bg-[#efe5cc] py-3 pl-11 pr-4 text-sm text-[#26352b] placeholder:text-[#77796f] focus:border-[#1b512d] focus:bg-[#fdfaf1] focus:outline-none"
-                      />
-                    </div>
-                  </div>
-                )}
+                </div>
 
                 {!otpSent && otpError && <p className="text-xs font-medium text-[#9b3d32]">{otpError}</p>}
 

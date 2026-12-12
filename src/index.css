@@ -1854,21 +1854,21 @@ footer[class*="bg-[#e4d9bc]"] a:hover { color: #1b512d !important; }
 .rasoraa-experience > section#hero .hero-dish-selector span { color: #faf8f5 !important; }
 
 /* Ensure dark olive cards keep crisp white/cream text (higher specificity than section[id]:not(#gallery)) */
-.rasoraa-experience > section#contact .sanctuary-suite-card > form > h3,
-.rasoraa-experience > section#contact .sanctuary-suite-card > form > div > label,
-.rasoraa-experience > section#contact .sanctuary-suite-card > form > div > div > label,
-.rasoraa-experience > section#contact .sanctuary-suite-card > form > div > div > div > label,
-.rasoraa-experience > section#contact .sanctuary-suite-card > div :is(h3, p, div, button, strong),
-.rasoraa-experience > section#contact .sanctuary-suite-card .suite-light-text {
+.rasoraa-experience > section#reserve .sanctuary-suite-card > form > h3,
+.rasoraa-experience > section#reserve .sanctuary-suite-card > form > div > label,
+.rasoraa-experience > section#reserve .sanctuary-suite-card > form > div > div > label,
+.rasoraa-experience > section#reserve .sanctuary-suite-card > form > div > div > div > label,
+.rasoraa-experience > section#reserve .sanctuary-suite-card > div :is(h3, p, div, button, strong),
+.rasoraa-experience > section#reserve .sanctuary-suite-card .suite-light-text {
   color: #faf8f5 !important;
 }
-.rasoraa-experience > section#contact .sanctuary-suite-card .suite-muted-text {
+.rasoraa-experience > section#reserve .sanctuary-suite-card .suite-muted-text {
   color: #ede8d4 !important;
 }
-.rasoraa-experience > section#contact .sanctuary-suite-card p[role="alert"] {
+.rasoraa-experience > section#reserve .sanctuary-suite-card p[role="alert"] {
   color: #fecaca !important;
 }
-.rasoraa-experience > section#contact .sanctuary-suite-card .bg-\[\#f3ecd9\] :is(span, label, p) {
+.rasoraa-experience > section#reserve .sanctuary-suite-card .bg-\[\#f3ecd9\] :is(span, label, p) {
   color: #26352b !important;
 }
 .rasoraa-experience > section#menu div.pledge-card,

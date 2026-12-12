@@ -122,8 +122,7 @@ const SANCTUARIES = [
   },
 ] as const;
 
-const BOOKING_FEES_PER_GUEST = { heritage: 100 };
-/* â”€â”€â”€ Subtle Floating Embers Canvas â”€â”€â”€ */
+/* ─── Subtle Floating Embers Canvas ─── */
 const EmberCanvas: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -209,8 +208,6 @@ export const RasoraaExperience: React.FC = () => {
   const activeSanctuary = SANCTUARIES[0];
   const [guestCount, setGuestCount] = useState(2);
   const [guestCountInput, setGuestCountInput] = useState('2');
-  const bookingFeePerGuest = BOOKING_FEES_PER_GUEST.heritage;
-  const totalBookingFee = bookingFeePerGuest * guestCount;
   const updateGuestCount = (count: number) => {
     setGuestCount(count);
     setGuestCountInput(String(count));
@@ -831,14 +828,6 @@ export const RasoraaExperience: React.FC = () => {
                         >
                           <Plus size={13} />
                         </button>
-                      </div>
-                      <div className="mt-4 flex items-center justify-between border-t border-[#EDE8D4]/20 pt-3">
-                        <span className="suite-muted-text text-xs text-[#E3DECA]">
-                          Booking Amount ({guestCount} × ₹{bookingFeePerGuest})
-                        </span>
-                        <span className="suite-light-text font-mono text-sm font-semibold text-[#EDE8D4]" aria-live="polite">
-                          ₹{totalBookingFee}
-                        </span>
                       </div>
                     </div>
 

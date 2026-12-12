@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Mail, Phone, User, X } from 'lucide-react';
+import { Mail, User, X } from 'lucide-react';
 import { apiRequest } from '../../lib/api';
 
 export interface AuthUser {
@@ -24,17 +24,17 @@ interface OtpAuthModalProps {
 export const OtpAuthModal: React.FC<OtpAuthModalProps> = ({
   open,
   title = 'Sign In or Sign Up to Continue',
-  subtitle = 'Verify your email or mobile number with a quick one-time code.',
+  subtitle = 'Verify your email address with a quick one-time code.',
   initialName = '',
   initialPhone = '',
   initialEmail = '',
   onClose,
   onAuthenticated,
 }) => {
-  const [method, setMethod] = useState<'email' | 'phone'>(initialPhone && !initialEmail ? 'phone' : 'email');
+  const [method] = useState<'email'>('email');
   const [name, setName] = useState(initialName);
   const [email, setEmail] = useState(initialEmail);
-  const [phone, setPhone] = useState(initialPhone);
+  const [phone] = useState(initialPhone);
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [devOtpHint, setDevOtpHint] = useState('');
@@ -132,37 +132,6 @@ export const OtpAuthModal: React.FC<OtpAuthModalProps> = ({
           </button>
         </div>
 
-        {!otpSent && (
-          <div className="mt-5 grid grid-cols-2 gap-2 rounded-xl border border-[#d5c7a6] bg-[#efe5cc] p-1">
-            <button
-              type="button"
-              onClick={() => {
-                setMethod('email');
-                setError('');
-              }}
-              className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-colors ${
-                method === 'email' ? 'bg-[#174f31] text-white' : 'text-[#26352b]'
-              }`}
-            >
-              <Mail size={14} />
-              <span>Email OTP</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMethod('phone');
-                setError('');
-              }}
-              className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition-colors ${
-                method === 'phone' ? 'bg-[#174f31] text-white' : 'text-[#26352b]'
-              }`}
-            >
-              <Phone size={14} />
-              <span>Mobile SMS</span>
-            </button>
-          </div>
-        )}
-
         <form onSubmit={otpSent ? handleVerifyOtp : handleSendOtp} className="mt-4 space-y-3.5">
           {!otpSent && (
             <label className="block text-xs font-semibold text-[#26352b]">
@@ -180,39 +149,21 @@ export const OtpAuthModal: React.FC<OtpAuthModalProps> = ({
             </label>
           )}
 
-          {method === 'email' ? (
-            <label className="block text-xs font-semibold text-[#26352b]">
-              Email Address
-              <div className="relative mt-1">
-                <Mail size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8e6c3c]" />
-                <input
-                  required
-                  type="email"
-                  readOnly={otpSent}
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  className="w-full rounded-xl border border-[#d5c7a6] bg-white py-2.5 pl-10 pr-3 text-sm text-[#26352b]"
-                />
-              </div>
-            </label>
-          ) : (
-            <label className="block text-xs font-semibold text-[#26352b]">
-              Mobile Number
-              <div className="relative mt-1">
-                <Phone size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8e6c3c]" />
-                <input
-                  required
-                  type="tel"
-                  readOnly={otpSent}
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+91 98765 43210"
-                  className="w-full rounded-xl border border-[#d5c7a6] bg-white py-2.5 pl-10 pr-3 text-sm text-[#26352b]"
-                />
-              </div>
-            </label>
-          )}
+          <label className="block text-xs font-semibold text-[#26352b]">
+            Email Address
+            <div className="relative mt-1">
+              <Mail size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8e6c3c]" />
+              <input
+                required
+                type="email"
+                readOnly={otpSent}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                className="w-full rounded-xl border border-[#d5c7a6] bg-white py-2.5 pl-10 pr-3 text-sm text-[#26352b]"
+              />
+            </div>
+          </label>
 
           {otpSent && (
             <label className="block text-xs font-semibold text-[#26352b]">

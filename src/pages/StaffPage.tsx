@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ClipboardList,
@@ -22,6 +22,8 @@ import {
   FileDown,
   RotateCcw,
   Settings,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { apiRequest, formatRupees } from '../lib/api';
 import { printRestaurantBill } from '../lib/invoicePrint';
@@ -188,6 +190,39 @@ export const StaffPage: React.FC = () => {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const knownOrderIdsRef = useRef<Set<string> | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+
+  function playNewOrderChime() {
+    try {
+      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!audioCtxRef.current) {
+        audioCtxRef.current = new AudioCtx();
+      }
+      const ctx = audioCtxRef.current;
+      if (ctx.state === 'suspended') {
+        void ctx.resume();
+      }
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.11);
+        gain.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.11);
+        gain.gain.exponentialRampToValueAtTime(0.28, ctx.currentTime + idx * 0.11 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.11 + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + idx * 0.11);
+        osc.stop(ctx.currentTime + idx * 0.11 + 0.36);
+      });
+    } catch {
+      // Ignore autoplay errors until staff interacts with page
+    }
+  }
 
   // Menu Add/Edit Modal State
   const [menuSearch, setMenuSearch] = useState('');
@@ -239,6 +274,7 @@ export const StaffPage: React.FC = () => {
           apiRequest<InvoiceRecord[]>('/staff/invoices').catch(() => [] as InvoiceRecord[]),
           apiRequest<RestaurantSettings>('/staff/settings').catch(() => null),
         ]);
+      knownOrderIdsRef.current = new Set(ordersRes.map((o) => o.id));
       setOrders(ordersRes);
       setReservations(reservationsRes);
       setDishes(dishesRes);
@@ -280,6 +316,33 @@ export const StaffPage: React.FC = () => {
   useEffect(() => {
     void load();
   }, []);
+
+  useEffect(() => {
+    if (!authorized) return;
+    const pollOrders = async () => {
+      try {
+        const latestOrders = await apiRequest<Order[]>('/staff/orders');
+        const prevIds = knownOrderIdsRef.current;
+        if (prevIds) {
+          const newOrders = latestOrders.filter((o) => !prevIds.has(o.id));
+          if (newOrders.length > 0) {
+            if (soundEnabled) {
+              playNewOrderChime();
+            }
+            setNotice(`New order received (${newOrders.map((o) => o.orderNumber).join(', ')})`);
+          }
+        }
+        knownOrderIdsRef.current = new Set(latestOrders.map((o) => o.id));
+        setOrders(latestOrders);
+      } catch {
+        // Ignore transient polling errors
+      }
+    };
+    const timer = window.setInterval(() => {
+      void pollOrders();
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [authorized, soundEnabled]);
 
   async function handleOwnerLogin(event: React.FormEvent) {
     event.preventDefault();
@@ -685,7 +748,24 @@ export const StaffPage: React.FC = () => {
               All edits, images, prices, deletions, and carousel changes reflect immediately on the main website.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                const next = !soundEnabled;
+                setSoundEnabled(next);
+                if (next) playNewOrderChime();
+              }}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
+                soundEnabled
+                  ? 'border-[#174f31]/30 bg-[#e7f2e8] text-[#174f31]'
+                  : 'border-[#cdbb91] bg-white/60 text-[#596052]'
+              }`}
+              title={soundEnabled ? 'Order sound alerts active (click to mute)' : 'Order sound alerts muted (click to enable)'}
+            >
+              {soundEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
+              <span>{soundEnabled ? 'Sound On' : 'Muted'}</span>
+            </button>
             <button
               type="button"
               onClick={() => void load()}

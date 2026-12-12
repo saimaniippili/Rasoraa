@@ -25,7 +25,6 @@ type TableSlotStatus = {
 };
 
 const times = ['12:30 PM', '1:30 PM', '4:00 PM', '7:30 PM', '8:00 PM', '8:30 PM', '9:00 PM', '10:00 PM'];
-const BOOKING_FEE_PER_GUEST = 100;
 
 const formatDateISO = (d: Date): string => {
   const y = d.getFullYear();
@@ -329,14 +328,6 @@ export const ReservationsPage: React.FC = () => {
                   >
                     <Plus size={13} />
                   </button>
-                </div>
-                <div className="mt-4 flex items-center justify-between border-t border-[#EDE8D4]/20 pt-3">
-                  <span className="suite-muted-text text-xs text-[#E3DECA]">
-                    Booking Amount ({guests} × ₹{BOOKING_FEE_PER_GUEST})
-                  </span>
-                  <span className="suite-light-text font-mono text-sm font-semibold text-[#EDE8D4]" aria-live="polite">
-                    ₹{guests * BOOKING_FEE_PER_GUEST}
-                  </span>
                 </div>
               </div>
 
