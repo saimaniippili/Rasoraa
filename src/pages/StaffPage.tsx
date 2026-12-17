@@ -389,6 +389,67 @@ export const StaffPage: React.FC = () => {
 
   useEffect(() => {
     if (!authorized) return;
+
+    const handleNewOrdersAlert = (newOrders: Order[]) => {
+      if (newOrders.length === 0) return;
+      if (soundEnabled) {
+        playNewOrderChime();
+        window.setTimeout(() => playNewOrderChime(), 550);
+      }
+      const numbers = newOrders.map((o) => o.orderNumber).join(', ');
+      setNotice(`New order received (${numbers})`);
+      const prevTitle = document.title;
+      document.title = `🔔 New Order (${numbers}) — RASORAA Admin`;
+      window.setTimeout(() => {
+        document.title = prevTitle;
+      }, 6000);
+    };
+
+    let eventSource: EventSource | null = null;
+    if (typeof EventSource !== 'undefined') {
+      eventSource = new EventSource('/api/staff/orders/stream', { withCredentials: true });
+      eventSource.addEventListener('order.created', (event: MessageEvent) => {
+        try {
+          const payload = JSON.parse(event.data) as { order?: Order };
+          const incoming = payload.order;
+          if (!incoming) return;
+          const prevIds = knownOrderIdsRef.current;
+          const isNew = !prevIds || !prevIds.has(incoming.id);
+          if (knownOrderIdsRef.current) {
+            knownOrderIdsRef.current.add(incoming.id);
+          } else {
+            knownOrderIdsRef.current = new Set([incoming.id]);
+          }
+          setOrders((prev) => {
+            if (prev.some((o) => o.id === incoming.id)) {
+              return prev.map((o) => (o.id === incoming.id ? incoming : o));
+            }
+            return [incoming, ...prev];
+          });
+          if (isNew) {
+            handleNewOrdersAlert([incoming]);
+          }
+        } catch {
+          // Ignore malformed SSE payload
+        }
+      });
+
+      eventSource.addEventListener('order.updated', (event: MessageEvent) => {
+        try {
+          const payload = JSON.parse(event.data) as { order?: Order };
+          const updated = payload.order;
+          if (!updated) return;
+          setOrders((prev) =>
+            prev.some((o) => o.id === updated.id)
+              ? prev.map((o) => (o.id === updated.id ? updated : o))
+              : [updated, ...prev],
+          );
+        } catch {
+          // Ignore malformed SSE payload
+        }
+      });
+    }
+
     const pollOrders = async () => {
       try {
         const latestOrders = await apiRequest<Order[]>('/staff/orders');
@@ -396,11 +457,7 @@ export const StaffPage: React.FC = () => {
         if (prevIds) {
           const newOrders = latestOrders.filter((o) => !prevIds.has(o.id));
           if (newOrders.length > 0) {
-            if (soundEnabled) {
-              playNewOrderChime();
-              window.setTimeout(() => playNewOrderChime(), 550);
-            }
-            setNotice(`New order received (${newOrders.map((o) => o.orderNumber).join(', ')})`);
+            handleNewOrdersAlert(newOrders);
           }
         }
         knownOrderIdsRef.current = new Set(latestOrders.map((o) => o.id));
@@ -411,8 +468,12 @@ export const StaffPage: React.FC = () => {
     };
     const timer = window.setInterval(() => {
       void pollOrders();
-    }, 2500);
-    return () => window.clearInterval(timer);
+    }, 8000);
+
+    return () => {
+      if (eventSource) eventSource.close();
+      window.clearInterval(timer);
+    };
   }, [authorized, soundEnabled]);
 
   async function handleOwnerLogin(event: React.FormEvent) {

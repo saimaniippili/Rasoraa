@@ -1,6 +1,7 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { DeliveryStatus, OrderStatus, PaymentStatus } from '@prisma/client';
 import { EmailService } from '../notifications/email.service.js';
+import { OrderEventsService } from '../notifications/order-events.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { DEFAULT_TAX_RULES, formatInvoiceNumber } from '../orders/billing.utils.js';
 
@@ -9,6 +10,7 @@ export class RiderService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly emailService: EmailService,
+    private readonly orderEvents: OrderEventsService,
   ) {}
 
   async getProfileAndAssignments(userId: string) {
@@ -88,8 +90,18 @@ export class RiderService {
 
     const fullOrder = await this.prisma.order.findUnique({
       where: { id: assignment.orderId },
-      include: { items: true, invoice: true, user: { select: { email: true } } },
+      include: { items: true, table: true, delivery: true, deliveryAssignment: { include: { partner: true } }, invoice: true, user: { select: { email: true } } },
     });
+    if (fullOrder) {
+      this.orderEvents.emit({
+        type: 'order.updated',
+        orderId: fullOrder.id,
+        orderNumber: fullOrder.orderNumber,
+        channel: fullOrder.channel,
+        status: fullOrder.status,
+        order: fullOrder,
+      });
+    }
     const toEmail = fullOrder?.customerEmail || fullOrder?.user?.email;
     if (fullOrder && toEmail) {
       this.emailService
@@ -187,8 +199,18 @@ export class RiderService {
 
     const fullOrder = await this.prisma.order.findUnique({
       where: { id: assignment.orderId },
-      include: { items: true, invoice: true, user: { select: { email: true } } },
+      include: { items: true, table: true, delivery: true, deliveryAssignment: { include: { partner: true } }, invoice: true, user: { select: { email: true } } },
     });
+    if (fullOrder) {
+      this.orderEvents.emit({
+        type: 'order.updated',
+        orderId: fullOrder.id,
+        orderNumber: fullOrder.orderNumber,
+        channel: fullOrder.channel,
+        status: fullOrder.status,
+        order: fullOrder,
+      });
+    }
     const toEmail = fullOrder?.customerEmail || fullOrder?.user?.email;
     if (fullOrder && toEmail) {
       this.emailService
@@ -241,8 +263,18 @@ export class RiderService {
 
     const fullOrder = await this.prisma.order.findUnique({
       where: { id: assignment.orderId },
-      include: { items: true, invoice: true, user: { select: { email: true } } },
+      include: { items: true, table: true, delivery: true, deliveryAssignment: { include: { partner: true } }, invoice: true, user: { select: { email: true } } },
     });
+    if (fullOrder) {
+      this.orderEvents.emit({
+        type: 'order.updated',
+        orderId: fullOrder.id,
+        orderNumber: fullOrder.orderNumber,
+        channel: fullOrder.channel,
+        status: fullOrder.status,
+        order: fullOrder,
+      });
+    }
     const toEmail = fullOrder?.customerEmail || fullOrder?.user?.email;
     if (fullOrder && toEmail) {
       this.emailService

@@ -4,6 +4,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { OrderChannel, OrderPaymentMethod, OrderStatus, PaymentStatus, Prisma, UserRole } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { EmailService } from '../notifications/email.service.js';
+import { OrderEventsService } from '../notifications/order-events.service.js';
 import { DeliveryService } from '../delivery/delivery.service.js';
 import { CreateOrderDto } from './create-order.dto.js';
 import { calculateGstBreakup, DEFAULT_TAX_RULES, formatInvoiceNumber } from './billing.utils.js';
@@ -14,6 +15,7 @@ export class OrdersService {
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
     private readonly emailService: EmailService,
+    private readonly orderEvents: OrderEventsService,
     private readonly deliveryService: DeliveryService,
   ) {}
 
@@ -180,7 +182,7 @@ export class OrdersService {
     const orderNumber =
       'RSR-' + Date.now().toString(36).toUpperCase() + '-' + randomBytes(3).toString('hex').toUpperCase();
 
-    return this.prisma.$transaction(async (transaction) => {
+    const createdOrder = await this.prisma.$transaction(async (transaction) => {
       const order = await transaction.order.create({
         data: {
           orderNumber,
@@ -229,9 +231,28 @@ export class OrdersService {
       }
       return transaction.order.findUniqueOrThrow({
         where: { id: order.id },
-        include: { items: true, delivery: true, deliveryAssignment: { include: { partner: true } } },
+        include: {
+          items: true,
+          table: true,
+          delivery: true,
+          deliveryAssignment: { include: { partner: true } },
+          invoice: true,
+          payments: { orderBy: { createdAt: 'desc' }, take: 3 },
+          statusHistory: { orderBy: { createdAt: 'asc' } },
+        },
       });
     });
+
+    this.orderEvents.emit({
+      type: 'order.created',
+      orderId: createdOrder.id,
+      orderNumber: createdOrder.orderNumber,
+      channel: createdOrder.channel,
+      status: createdOrder.status,
+      order: createdOrder,
+    });
+
+    return createdOrder;
   }
 
   private async getOrCreateSettings() {
@@ -578,6 +599,14 @@ export class OrdersService {
     });
 
     const completed = await this.getOrderStatus(orderId);
+    this.orderEvents.emit({
+      type: 'order.updated',
+      orderId: completed.id,
+      orderNumber: completed.orderNumber,
+      channel: completed.channel,
+      status: completed.status,
+      order: completed,
+    });
     const fullOrder = await this.prisma.order.findUnique({
       where: { id: orderId },
       include: { items: true, table: true, invoice: true, user: { select: { email: true } } },

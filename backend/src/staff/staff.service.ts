@@ -1,6 +1,7 @@
 ﻿import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { DeliveryStatus, MenuGroup, OrderStatus, PaymentStatus, ReservationStatus } from '@prisma/client';
 import { EmailService } from '../notifications/email.service.js';
+import { OrderEventsService } from '../notifications/order-events.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { DEFAULT_TAX_RULES, formatInvoiceNumber } from '../orders/billing.utils.js';
 import {
@@ -80,6 +81,7 @@ export class StaffService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly emailService: EmailService,
+    private readonly orderEvents: OrderEventsService,
   ) {}
 
   listOrders(status?: OrderStatus) {
@@ -157,6 +159,15 @@ export class StaffService {
           .catch(() => undefined);
       }
     }
+
+    this.orderEvents.emit({
+      type: 'order.updated',
+      orderId: updatedOrder.id,
+      orderNumber: updatedOrder.orderNumber,
+      channel: updatedOrder.channel,
+      status: updatedOrder.status,
+      order: updatedOrder,
+    });
 
     return updatedOrder;
   }

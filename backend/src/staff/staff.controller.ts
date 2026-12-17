@@ -1,9 +1,10 @@
-﻿import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+﻿import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, Sse, UseGuards } from '@nestjs/common';
 import { UserRole } from '@prisma/client';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import type { AuthenticatedRequest } from '../auth/jwt-auth.guard.js';
 import { Roles } from '../auth/roles.decorator.js';
 import { RolesGuard } from '../auth/roles.guard.js';
+import { OrderEventsService } from '../notifications/order-events.service.js';
 import {
   AssignRiderDto,
   CreateMenuCategoryDto,
@@ -31,7 +32,15 @@ import { StaffService } from './staff.service.js';
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(UserRole.STAFF, UserRole.ADMIN)
 export class StaffController {
-  constructor(private readonly staff: StaffService) {}
+  constructor(
+    private readonly staff: StaffService,
+    private readonly orderEvents: OrderEventsService,
+  ) {}
+
+  @Sse('orders/stream')
+  streamOrders() {
+    return this.orderEvents.streamForStaff();
+  }
 
   @Get('orders')
   orders(@Query() query: OrdersFilterDto) {
