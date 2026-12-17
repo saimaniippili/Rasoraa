@@ -25,8 +25,8 @@ export const HERO_FLOATING_DISHES: FloatingHeroDish[] = [
     subtitle: '400°C Clay Pit Metallurgy & Saffron Cream',
     discipline: 'TANDOORI STARTER',
     origin: 'Northwest Frontier',
-    image: '/hero-dish-malai.png',
-    thumb: '/hero-dish-malai.png',
+    image: '/hero-dish-malai.webp',
+    thumb: '/hero-dish-malai.webp',
     price: '₹369',
     badge: 'IMPERIAL SIGNATURE',
   },
@@ -37,8 +37,8 @@ export const HERO_FLOATING_DISHES: FloatingHeroDish[] = [
     subtitle: '16-Hour Slow Simmered Earthen Handi Dum',
     discipline: 'ROYAL HEARTH CURRY',
     origin: 'Punjab Heritage',
-    image: '/hero-dish-dal.png',
-    thumb: '/hero-dish-dal.png',
+    image: '/hero-dish-dal.webp',
+    thumb: '/hero-dish-dal.webp',
     price: '₹319',
     badge: 'HERITAGE DECREE',
   },
@@ -49,8 +49,8 @@ export const HERO_FLOATING_DISHES: FloatingHeroDish[] = [
     subtitle: 'Wild Forest Honey Glaze, Sesame & High Wok Hei',
     discipline: 'BOTANICAL STARTER',
     origin: 'Silk Road Heritage',
-    image: '/hero-dish-dessert.png',
-    thumb: '/hero-dish-dessert.png',
+    image: '/hero-dish-dessert.webp',
+    thumb: '/hero-dish-dessert.webp',
     price: '₹349',
     badge: 'SIGNATURE CRAFT',
   },
@@ -273,6 +273,8 @@ export const FloatingHeroShowcase: React.FC<FloatingHeroShowcaseProps> = ({ onSe
                 src={currentDish.image}
                 alt={currentDish.title}
                 draggable={false}
+                fetchPriority="high"
+                decoding="async"
                 className="max-w-[80%] max-h-[80%] sm:max-w-[84%] sm:max-h-[84%] object-contain filter drop-shadow-[0_18px_40px_rgba(0,0,0,0.75)] pointer-events-none transition-transform duration-500 group-hover:scale-[1.03]"
               />
 
@@ -359,6 +361,8 @@ export const FloatingHeroShowcase: React.FC<FloatingHeroShowcaseProps> = ({ onSe
                 <img
                   src={dish.thumb}
                   alt={dish.title}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-contain filter contrast-[1.05]"
                 />
               </div>

@@ -180,6 +180,8 @@ export const CulinaryTimeCapsule: React.FC = () => {
                 <img
                   src={chapter.image}
                   alt={chapter.title}
+                  loading="lazy"
+                  decoding="async"
                   className={`w-full h-full object-cover transition-transform duration-700 ease-out filter contrast-[1.08] ${
                     isHovered ? 'scale-110' : 'scale-100'
                   }`}
@@ -248,6 +250,8 @@ export const CulinaryTimeCapsule: React.FC = () => {
                 <img
                   src={activeChapter.image}
                   alt={activeChapter.title}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover filter contrast-[1.08]"
                 />
                 <div className="capsule-panel-scrim absolute inset-0" />

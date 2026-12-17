@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef } from 'react';
+﻿import React, { Suspense, lazy, useState, useEffect, useRef } from 'react';
 import { Navbar } from './common/Navbar';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -20,13 +20,19 @@ import {
   X,
 } from 'lucide-react';
 import { RasoraaBook } from './menu/RasoraaBook';
-import { GlassCoverFlow, CoverFlowItem } from './gallery/GlassCoverFlow';
+import type { CoverFlowItem } from './gallery/GlassCoverFlow';
 import { FloatingHeroShowcase } from './home/FloatingHeroShowcase';
-import { CulinaryTimeCapsule } from './philosophy/CulinaryTimeCapsule';
 import { MenuItem, OFFICIAL_DISHES } from '../data/menuData';
 import { apiRequest } from '../lib/api';
 import { OtpAuthModal, type AuthUser } from './auth/OtpAuthModal';
 import { RESTAURANT_CONFIG } from '../config/restaurant.config';
+
+const GlassCoverFlow = lazy(() =>
+  import('./gallery/GlassCoverFlow').then((m) => ({ default: m.GlassCoverFlow }))
+);
+const CulinaryTimeCapsule = lazy(() =>
+  import('./philosophy/CulinaryTimeCapsule').then((m) => ({ default: m.CulinaryTimeCapsule }))
+);
 
 /* â”€â”€â”€ Visual Chronicles (Gallery) â”€â”€â”€ */
 const GALLERY_ITEMS: CoverFlowItem[] = [
@@ -565,7 +571,9 @@ export const RasoraaExperience: React.FC = () => {
 
             {/* Right Column: Culinary Time Capsule Four-Layer Glass Panel Installation */}
             <div className="lg:col-span-6 flex items-center justify-center relative">
-              <CulinaryTimeCapsule />
+              <Suspense fallback={<div className="h-[360px] w-full max-w-[520px] rounded-3xl bg-[#142219]/40" />}>
+                <CulinaryTimeCapsule />
+              </Suspense>
             </div>
           </div>
         </div>
@@ -637,32 +645,34 @@ export const RasoraaExperience: React.FC = () => {
 
           {/* Liquid Glass 3D Cover Flow Showcase - Naturally floating directly on the page */}
           <div className="w-full">
-            <GlassCoverFlow
-              items={galleryItems}
-              initialIndex={1}
-              onSelect={(item) => {
-                const found = OFFICIAL_DISHES.find(
-                  (d) =>
-                    d.name.toLowerCase().includes(item.title.toLowerCase()) ||
-                    item.title.toLowerCase().includes(d.name.toLowerCase())
-                );
-                if (found && !item.priceRupees) {
-                  setPreviewDish(found);
-                } else {
-                  setPreviewDish({
-                    id: item.id,
-                    name: item.title,
-                    category: item.category as any,
-                    price: item.priceRupees ?? found?.price ?? 495,
-                    description: item.subtitle,
-                    origin: 'Heritage Town, Puducherry',
-                    isJain: Boolean(item.isJain),
-                    isSignature: Boolean(item.isSignature),
-                    image: item.image,
-                  });
-                }
-              }}
-            />
+            <Suspense fallback={<div className="h-[380px] w-full rounded-3xl bg-[#142219]/20" />}>
+              <GlassCoverFlow
+                items={galleryItems}
+                initialIndex={1}
+                onSelect={(item) => {
+                  const found = OFFICIAL_DISHES.find(
+                    (d) =>
+                      d.name.toLowerCase().includes(item.title.toLowerCase()) ||
+                      item.title.toLowerCase().includes(d.name.toLowerCase())
+                  );
+                  if (found && !item.priceRupees) {
+                    setPreviewDish(found);
+                  } else {
+                    setPreviewDish({
+                      id: item.id,
+                      name: item.title,
+                      category: item.category as any,
+                      price: item.priceRupees ?? found?.price ?? 495,
+                      description: item.subtitle,
+                      origin: 'Heritage Town, Puducherry',
+                      isJain: Boolean(item.isJain),
+                      isSignature: Boolean(item.isSignature),
+                      image: item.image,
+                    });
+                  }
+                }}
+              />
+            </Suspense>
           </div>
         </div>
       </section>
